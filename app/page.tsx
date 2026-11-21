@@ -116,7 +116,7 @@ export default async function HomePage() {
                 rel="noopener noreferrer"
                 className="text-muted-foreground hover:text-foreground flex items-center gap-1"
               >
-                linkedin <ArrowUpRight className="w-4 h-4 inline" />
+                LinkedIn <ArrowUpRight className="w-4 h-4 inline" />
               </Link>
               <Link
                 href="https://instagram.com/willtg"
@@ -124,7 +124,7 @@ export default async function HomePage() {
                 rel="noopener noreferrer"
                 className="text-muted-foreground hover:text-foreground flex items-center gap-1"
               >
-                instagram <ArrowUpRight className="w-4 h-4 inline" />
+                Instagram <ArrowUpRight className="w-4 h-4 inline" />
               </Link>
               <Link
                 href="https://x.com/willtgr"
@@ -132,7 +132,7 @@ export default async function HomePage() {
                 rel="noopener noreferrer"
                 className="text-muted-foreground hover:text-foreground flex items-center gap-1"
               >
-                x.com <ArrowUpRight className="w-4 h-4 inline" />
+                X.com <ArrowUpRight className="w-4 h-4 inline" />
               </Link>
               <Link
                 href="https://github.com/williamgreen"
@@ -140,7 +140,15 @@ export default async function HomePage() {
                 rel="noopener noreferrer"
                 className="text-muted-foreground hover:text-foreground flex items-center gap-1"
               >
-                github <ArrowUpRight className="w-4 h-4 inline" />
+                GitHub <ArrowUpRight className="w-4 h-4 inline" />
+              </Link>
+              <Link
+                href="https://www.cosmos.so/willgreen"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-muted-foreground hover:text-foreground flex items-center gap-1"
+              >
+                Cosmos <ArrowUpRight className="w-4 h-4 inline" />
               </Link>
             </div>
           </section>
