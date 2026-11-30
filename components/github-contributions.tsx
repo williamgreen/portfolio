@@ -150,15 +150,16 @@ export default function GithubContributions({ days, username, className }: Githu
         <span className="ml-auto pl-2 text-xs text-muted-foreground/60">{days.length}d</span>
       </div>
 
-      {/* Hover tooltip */}
+      {/* Hover tooltip. It opens below the widget: the widget sits at the very
+          top of the page, so there isn't reliably room above it */}
       <div
         ref={tooltipRef}
         aria-hidden="true"
-        className="pointer-events-none absolute bottom-full z-50 mb-1.5 whitespace-nowrap rounded-md bg-neutral-900 px-2 py-1.5 text-[11px] leading-tight text-white shadow-lg dark:bg-neutral-100 dark:text-neutral-900"
+        className="pointer-events-none absolute top-full z-50 mt-1.5 whitespace-nowrap rounded-md bg-neutral-900 px-2 py-1.5 text-[11px] leading-tight text-white shadow-lg dark:bg-neutral-100 dark:text-neutral-900"
         style={{
           left: tooltipLeft,
           opacity: open ? 1 : 0,
-          transform: open ? "translateY(0)" : "translateY(3px)",
+          transform: open ? "translateY(0)" : "translateY(-3px)",
           transition: `opacity 120ms ease, transform 120ms ease${wasOpen ? ", left 120ms ease" : ""}`,
         }}
       >
