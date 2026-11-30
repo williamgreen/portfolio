@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Github } from "lucide-react";
+import { ArrowUpRight, Github } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ContributionDay } from "@/lib/github";
 
@@ -13,8 +13,6 @@ const LEVEL_CLASSES: Record<ContributionDay["level"], string> = {
   4: "bg-green-700 dark:bg-green-500",
 };
 
-const BAR_WIDTH = 7;
-const BAR_GAP = 3;
 const STAGGER_MS = 25;
 
 function formatDay(date: string) {
@@ -44,7 +42,6 @@ export default function GithubContributions({ days, username, className }: Githu
   const barsRef = useRef<HTMLDivElement>(null);
 
   const total = days.reduce((sum, day) => sum + day.count, 0);
-  const barsWidth = days.length * BAR_WIDTH + (days.length - 1) * BAR_GAP;
 
   // Grow the bars in, one after another, once the page has mounted
   useEffect(() => {
@@ -73,25 +70,32 @@ export default function GithubContributions({ days, username, className }: Githu
         // margins cancel the padding, so the content lines up with the text
         // beside it while the hover background still has room to breathe.
         "group relative -my-2 -mx-2.5 block shrink-0 rounded-lg px-2.5 py-2",
-        "transition-colors duration-200 hover:bg-muted/70",
+        // Hover styles only where a pointer can hover, so they don't stick on
+        // after a tap on a phone; taps get a brief pressed state instead
+        "transition-colors duration-200 [@media(hover:hover)]:hover:bg-muted/70 active:bg-muted/70",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
         className,
       )}
     >
-      {/* Fixed to the bars' width, so the caption changing on hover never
-          resizes the widget */}
-      <div style={{ width: barsWidth }}>
+      {/* Sized by the bars alone (the caption below takes no width of its
+          own), so the caption changing on hover never resizes the widget */}
+      <div className="w-fit">
         {/* Same line box as the name (16px on 24px): the bars stand on its
             baseline and are as tall as Inter's capitals, so they line up with
             the top and bottom of "Will Green" */}
         <div
           className="flex h-6 items-baseline text-base font-semibold leading-6"
-          onMouseMove={(e) => {
+          onPointerMove={(e) => {
+            // Mouse only: on a touchscreen a tap should go straight to GitHub
+            if (e.pointerType !== "mouse") return;
             // Work out the day from the pointer's position across the whole
             // row, so the gaps between bars and the space above them count too
-            if (!barsRef.current) return;
-            const x = e.clientX - barsRef.current.getBoundingClientRect().left;
-            const i = Math.floor((x + BAR_GAP / 2) / (BAR_WIDTH + BAR_GAP));
+            const bars = barsRef.current;
+            if (!bars) return;
+            const rect = bars.getBoundingClientRect();
+            const gap = parseFloat(getComputedStyle(bars).columnGap) || 0;
+            const slot = (rect.width + gap) / days.length;
+            const i = Math.floor((e.clientX - rect.left + gap / 2) / slot);
             setHovered(Math.min(Math.max(i, 0), days.length - 1));
           }}
         >
@@ -99,8 +103,7 @@ export default function GithubContributions({ days, username, className }: Githu
           <div
             ref={barsRef}
             aria-hidden="true"
-            className="ml-auto flex items-baseline opacity-60 saturate-50 transition-[opacity,filter] duration-300 group-hover:opacity-100 group-hover:saturate-100 group-focus-visible:opacity-100 group-focus-visible:saturate-100"
-            style={{ gap: BAR_GAP }}
+            className="ml-auto flex items-baseline gap-[2px] sm:gap-[3px] opacity-60 saturate-50 transition-[opacity,filter] duration-300 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-hover:saturate-100 group-focus-visible:opacity-100 group-focus-visible:saturate-100"
           >
             {days.map((day, i) => {
               const distance = hovered === null ? Infinity : Math.abs(i - hovered);
@@ -108,9 +111,13 @@ export default function GithubContributions({ days, username, className }: Githu
               return (
                 <div
                   key={day.date}
-                  className={cn("h-[0.727em] rounded-[2px]", LEVEL_CLASSES[day.level])}
+                  className={cn(
+                    // Narrower on phones, where the widget shares the row
+                    // with the name in much less space
+                    "h-[0.727em] w-[5px] rounded-[2px] sm:w-[7px]",
+                    LEVEL_CLASSES[day.level],
+                  )}
                   style={{
-                    width: BAR_WIDTH,
                     transform: `scaleY(${scale})`,
                     transformOrigin: "bottom",
                     opacity: shown ? 1 : 0,
@@ -130,9 +137,18 @@ export default function GithubContributions({ days, username, className }: Githu
             shares its baseline. Hovering a bar swaps the summary for that day's
             details in the same spot, rather than a tooltip that could be cut off
             at the top of the page. */}
-        <div className="relative text-sm leading-5 whitespace-nowrap">
+        <div className="relative w-0 min-w-full text-sm leading-5 whitespace-nowrap">
+          {/* Phones: no hover, so just make it clear a tap opens GitHub */}
+          <div className="flex h-5 items-baseline sm:hidden">
+            <span aria-hidden="true">&#8203;</span>
+            <span className="flex items-baseline gap-1 text-xs text-muted-foreground">
+              <Github className="h-3 w-3 shrink-0 self-center" aria-hidden="true" />
+              GitHub
+              <ArrowUpRight className="-ml-0.5 h-3 w-3 shrink-0 self-center" aria-hidden="true" />
+            </span>
+          </div>
           <div
-            className="flex h-5 items-baseline transition-opacity duration-150"
+            className="hidden h-5 items-baseline transition-opacity duration-150 sm:flex"
             style={{ opacity: open ? 0 : 1 }}
           >
             <span aria-hidden="true">&#8203;</span>
@@ -144,7 +160,7 @@ export default function GithubContributions({ days, username, className }: Githu
           </div>
           <div
             aria-hidden="true"
-            className="absolute inset-0 flex h-5 items-baseline transition-opacity duration-150"
+            className="absolute inset-0 hidden h-5 items-baseline transition-opacity duration-150 sm:flex"
             style={{ opacity: open ? 1 : 0 }}
           >
             <span>&#8203;</span>
