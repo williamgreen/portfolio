@@ -131,14 +131,6 @@ export default async function HomePage() {
                 X.com <ArrowUpRight className="w-4 h-4 inline" />
               </Link>
               <Link
-                href="https://github.com/williamgreen"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-muted-foreground hover:text-foreground flex items-center gap-1"
-              >
-                GitHub <ArrowUpRight className="w-4 h-4 inline" />
-              </Link>
-              <Link
                 href="https://instagram.com/willtg"
                 target="_blank"
                 rel="noopener noreferrer"
