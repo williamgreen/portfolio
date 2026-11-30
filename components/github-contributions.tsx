@@ -84,8 +84,10 @@ export default function GithubContributions({ days, username, className }: Githu
       aria-label={`${plural(total)} on GitHub in the last ${days.length} days. Open GitHub profile.`}
       onMouseLeave={() => setHovered(null)}
       className={cn(
-        "group relative block shrink-0 rounded-xl border border-border bg-card px-2.5 pt-2.5 pb-2 shadow-sm",
-        "transition-[box-shadow,border-color] duration-200 hover:shadow-md hover:border-neutral-300 dark:hover:border-neutral-700",
+        // No card chrome at rest so it doesn't compete with the name; a soft
+        // background appears on hover to show it's clickable
+        "group relative block shrink-0 rounded-lg px-2.5 pt-2 pb-1.5",
+        "transition-colors duration-200 hover:bg-muted/70",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
         className,
       )}
@@ -93,7 +95,7 @@ export default function GithubContributions({ days, username, className }: Githu
       <div
         ref={barsRef}
         aria-hidden="true"
-        className="flex h-5 items-center"
+        className="flex h-3.5 items-center opacity-60 saturate-50 transition-[opacity,filter] duration-300 group-hover:opacity-100 group-hover:saturate-100 group-focus-visible:opacity-100 group-focus-visible:saturate-100"
         style={{ gap: BAR_GAP }}
         onMouseMove={(e) => {
           // Work out the day from the pointer's position, so the gaps between
@@ -129,12 +131,12 @@ export default function GithubContributions({ days, username, className }: Githu
         })}
       </div>
 
-      <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] leading-none text-muted-foreground">
+      <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] leading-none text-muted-foreground/80">
         <span className="flex items-center gap-1">
-          <Github className="h-3 w-3 shrink-0 text-foreground/70" aria-hidden="true" />
+          <Github className="h-3 w-3 shrink-0" aria-hidden="true" />
           {plural(total)}
         </span>
-        <span className="text-muted-foreground/70">{days.length}d</span>
+        <span className="text-muted-foreground/60">{days.length}d</span>
       </div>
 
       {/* Hover tooltip */}
