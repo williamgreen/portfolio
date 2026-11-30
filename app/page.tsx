@@ -130,6 +130,16 @@ export default async function HomePage() {
               >
                 X.com <ArrowUpRight className="w-4 h-4 inline" />
               </Link>
+              {/* Desktop only: on phones the GitHub widget in the header is
+                  already a clear link to the profile */}
+              <Link
+                href="https://github.com/williamgreen"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-muted-foreground hover:text-foreground hidden sm:flex items-center gap-1"
+              >
+                GitHub <ArrowUpRight className="w-4 h-4 inline" />
+              </Link>
               <Link
                 href="https://instagram.com/willtg"
                 target="_blank"
