@@ -111,22 +111,6 @@ export default async function HomePage() {
             <h3 className="font-semibold text-xl mb-4">Elsewhere</h3>
             <div className="flex flex-wrap gap-4">
               <Link
-                href="https://www.linkedin.com/in/williamanthonygreen/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-muted-foreground hover:text-foreground flex items-center gap-1"
-              >
-                LinkedIn <ArrowUpRight className="w-4 h-4 inline" />
-              </Link>
-              <Link
-                href="https://instagram.com/willtg"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-muted-foreground hover:text-foreground flex items-center gap-1"
-              >
-                Instagram <ArrowUpRight className="w-4 h-4 inline" />
-              </Link>
-              <Link
                 href="https://x.com/willtgr"
                 target="_blank"
                 rel="noopener noreferrer"
@@ -141,6 +125,22 @@ export default async function HomePage() {
                 className="text-muted-foreground hover:text-foreground flex items-center gap-1"
               >
                 GitHub <ArrowUpRight className="w-4 h-4 inline" />
+              </Link>
+              <Link
+                href="https://www.linkedin.com/in/williamanthonygreen/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-muted-foreground hover:text-foreground flex items-center gap-1"
+              >
+                LinkedIn <ArrowUpRight className="w-4 h-4 inline" />
+              </Link>
+              <Link
+                href="https://instagram.com/willtg"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-muted-foreground hover:text-foreground flex items-center gap-1"
+              >
+                Instagram <ArrowUpRight className="w-4 h-4 inline" />
               </Link>
               <Link
                 href="https://www.cosmos.so/willgreen"
