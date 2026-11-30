@@ -46,7 +46,7 @@ export default async function HomePage() {
               <GithubContributions
                 days={contributions}
                 username={GITHUB_USERNAME}
-                className="ml-auto"
+                className="ml-auto -mr-2.5"
               />
             )}
           </div>
