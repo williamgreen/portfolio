@@ -14,6 +14,9 @@ const LEVEL_CLASSES: Record<ContributionDay["level"], string> = {
 };
 
 const STAGGER_MS = 25;
+// Phones show fewer days, so the bars can match the width of the short
+// "GitHub" label beneath them without getting too thin
+const MOBILE_DAYS = 10;
 
 function formatDay(date: string) {
   // Dates are calendar days, so read and print them in UTC to avoid shifting
@@ -77,8 +80,10 @@ export default function GithubContributions({ days, username, className }: Githu
         className,
       )}
     >
-      {/* Sized by the bars alone (the caption below takes no width of its
-          own), so the caption changing on hover never resizes the widget */}
+      {/* Desktop: sized by the bars alone (the caption takes no width of its
+          own), so the caption changing on hover never resizes the widget.
+          Phones: the other way round, so the bars stretch to exactly the width
+          of the "GitHub" label. */}
       <div className="w-fit">
         {/* Same line box as the name (16px on 24px): the bars stand on its
             baseline and are as tall as Inter's capitals, so they line up with
@@ -103,7 +108,7 @@ export default function GithubContributions({ days, username, className }: Githu
           <div
             ref={barsRef}
             aria-hidden="true"
-            className="ml-auto flex items-baseline gap-[2px] sm:gap-[3px] opacity-60 saturate-50 transition-[opacity,filter] duration-300 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-hover:saturate-100 group-focus-visible:opacity-100 group-focus-visible:saturate-100"
+            className="ml-auto flex items-baseline gap-[2px] max-sm:w-0 max-sm:min-w-full sm:gap-[3px] opacity-60 saturate-50 transition-[opacity,filter] duration-300 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-hover:saturate-100 group-focus-visible:opacity-100 group-focus-visible:saturate-100"
           >
             {days.map((day, i) => {
               const distance = hovered === null ? Infinity : Math.abs(i - hovered);
@@ -112,9 +117,10 @@ export default function GithubContributions({ days, username, className }: Githu
                 <div
                   key={day.date}
                   className={cn(
-                    // Narrower on phones, where the widget shares the row
-                    // with the name in much less space
-                    "h-[0.727em] w-[5px] rounded-[2px] sm:w-[7px]",
+                    // On phones the bars share out the label's width between
+                    // them; on desktop they're a fixed width
+                    "h-[0.727em] rounded-[2px] max-sm:min-w-0 max-sm:flex-1 sm:w-[7px]",
+                    i < days.length - MOBILE_DAYS && "max-sm:hidden",
                     LEVEL_CLASSES[day.level],
                   )}
                   style={{
@@ -137,7 +143,7 @@ export default function GithubContributions({ days, username, className }: Githu
             shares its baseline. Hovering a bar swaps the summary for that day's
             details in the same spot, rather than a tooltip that could be cut off
             at the top of the page. */}
-        <div className="relative w-0 min-w-full text-sm leading-5 whitespace-nowrap">
+        <div className="relative text-sm leading-5 whitespace-nowrap sm:w-0 sm:min-w-full">
           {/* Phones: no hover, so just make it clear a tap opens GitHub */}
           <div className="flex h-5 items-baseline sm:hidden">
             <span aria-hidden="true">&#8203;</span>
