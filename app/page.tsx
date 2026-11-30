@@ -127,14 +127,6 @@ export default async function HomePage() {
                 GitHub <ArrowUpRight className="w-4 h-4 inline" />
               </Link>
               <Link
-                href="https://www.linkedin.com/in/williamanthonygreen/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-muted-foreground hover:text-foreground flex items-center gap-1"
-              >
-                LinkedIn <ArrowUpRight className="w-4 h-4 inline" />
-              </Link>
-              <Link
                 href="https://instagram.com/willtg"
                 target="_blank"
                 rel="noopener noreferrer"
@@ -149,6 +141,14 @@ export default async function HomePage() {
                 className="text-muted-foreground hover:text-foreground flex items-center gap-1"
               >
                 Cosmos <ArrowUpRight className="w-4 h-4 inline" />
+              </Link>
+              <Link
+                href="https://www.linkedin.com/in/williamanthonygreen/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-muted-foreground hover:text-foreground flex items-center gap-1"
+              >
+                LinkedIn <ArrowUpRight className="w-4 h-4 inline" />
               </Link>
             </div>
           </section>
