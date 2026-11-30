@@ -14,9 +14,14 @@ import Footer from "@/components/footer";
 import AnimateOnScroll from "@/components/animate-on-scroll";
 import WorkCard from "@/components/work-card";
 import { getWorkItems } from "@/lib/work";
+import GithubContributions from "@/components/github-contributions";
+import { GITHUB_USERNAME, getRecentContributions } from "@/lib/github";
 
 export default async function HomePage() {
-  const workItems = await getWorkItems();
+  const [workItems, contributions] = await Promise.all([
+    getWorkItems(),
+    getRecentContributions(14),
+  ]);
 
   return (
     <div className="min-h-screen bg-background text-foreground pb-24">
@@ -37,6 +42,13 @@ export default async function HomePage() {
               <h1 className="font-semibold text-foreground">Will Green</h1>
               <p className="text-muted-foreground text-sm">Designer</p>
             </div>
+            {contributions && (
+              <GithubContributions
+                days={contributions}
+                username={GITHUB_USERNAME}
+                className="ml-auto"
+              />
+            )}
           </div>
         </AnimateOnScroll>
 
@@ -111,22 +123,6 @@ export default async function HomePage() {
             <h3 className="font-semibold text-xl mb-4">Elsewhere</h3>
             <div className="flex flex-wrap gap-4">
               <Link
-                href="https://www.linkedin.com/in/williamanthonygreen/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-muted-foreground hover:text-foreground flex items-center gap-1"
-              >
-                LinkedIn <ArrowUpRight className="w-4 h-4 inline" />
-              </Link>
-              <Link
-                href="https://instagram.com/willtg"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-muted-foreground hover:text-foreground flex items-center gap-1"
-              >
-                Instagram <ArrowUpRight className="w-4 h-4 inline" />
-              </Link>
-              <Link
                 href="https://x.com/willtgr"
                 target="_blank"
                 rel="noopener noreferrer"
@@ -143,12 +139,28 @@ export default async function HomePage() {
                 GitHub <ArrowUpRight className="w-4 h-4 inline" />
               </Link>
               <Link
+                href="https://instagram.com/willtg"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-muted-foreground hover:text-foreground flex items-center gap-1"
+              >
+                Instagram <ArrowUpRight className="w-4 h-4 inline" />
+              </Link>
+              <Link
                 href="https://www.cosmos.so/willgreen"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-muted-foreground hover:text-foreground flex items-center gap-1"
               >
                 Cosmos <ArrowUpRight className="w-4 h-4 inline" />
+              </Link>
+              <Link
+                href="https://www.linkedin.com/in/williamanthonygreen/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-muted-foreground hover:text-foreground flex items-center gap-1"
+              >
+                LinkedIn <ArrowUpRight className="w-4 h-4 inline" />
               </Link>
             </div>
           </section>
