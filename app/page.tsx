@@ -14,9 +14,14 @@ import Footer from "@/components/footer";
 import AnimateOnScroll from "@/components/animate-on-scroll";
 import WorkCard from "@/components/work-card";
 import { getWorkItems } from "@/lib/work";
+import GithubContributions from "@/components/github-contributions";
+import { GITHUB_USERNAME, getRecentContributions } from "@/lib/github";
 
 export default async function HomePage() {
-  const workItems = await getWorkItems();
+  const [workItems, contributions] = await Promise.all([
+    getWorkItems(),
+    getRecentContributions(14),
+  ]);
 
   return (
     <div className="min-h-screen bg-background text-foreground pb-24">
@@ -37,6 +42,13 @@ export default async function HomePage() {
               <h1 className="font-semibold text-foreground">Will Green</h1>
               <p className="text-muted-foreground text-sm">Designer</p>
             </div>
+            {contributions && (
+              <GithubContributions
+                days={contributions}
+                username={GITHUB_USERNAME}
+                className="ml-auto"
+              />
+            )}
           </div>
         </AnimateOnScroll>
 
