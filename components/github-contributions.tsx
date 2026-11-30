@@ -85,39 +85,47 @@ export default function GithubContributions({ days, username, className }: Githu
       onMouseLeave={() => setHovered(null)}
       className={cn(
         // No card chrome at rest so it doesn't compete with the name; a soft
-        // background appears on hover to show it's clickable
-        "group relative block shrink-0 rounded-lg px-2.5 pt-2 pb-1.5",
+        // background appears on hover to show it's clickable. The negative
+        // margins cancel the padding, so the content lines up with the text
+        // beside it while the hover background still has room to breathe.
+        "group relative -my-2 -mx-2.5 block shrink-0 rounded-lg px-2.5 py-2",
         "transition-colors duration-200 hover:bg-muted/70",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
         className,
       )}
     >
+      {/* Same line box as the name (16px on 24px): the bars stand on its
+          baseline and are as tall as Inter's capitals, so they line up with
+          the top and bottom of "Will Green" */}
       <div
-        ref={barsRef}
-        aria-hidden="true"
-        className="flex h-3.5 items-center opacity-60 saturate-50 transition-[opacity,filter] duration-300 group-hover:opacity-100 group-hover:saturate-100 group-focus-visible:opacity-100 group-focus-visible:saturate-100"
-        style={{ gap: BAR_GAP }}
+        className="flex h-6 items-baseline text-base font-semibold leading-6"
         onMouseMove={(e) => {
-          // Work out the day from the pointer's position, so the gaps between
-          // bars count too and the tooltip never sticks on the previous day
-          const x = e.clientX - e.currentTarget.getBoundingClientRect().left;
+          // Work out the day from the pointer's position across the whole
+          // row, so the gaps between bars and the space above them count too
+          if (!barsRef.current) return;
+          const x = e.clientX - barsRef.current.getBoundingClientRect().left;
           const i = Math.floor((x + BAR_GAP / 2) / (BAR_WIDTH + BAR_GAP));
           setHovered(Math.min(Math.max(i, 0), days.length - 1));
         }}
       >
-        {days.map((day, i) => {
-          const distance = hovered === null ? Infinity : Math.abs(i - hovered);
-          const scale = !shown ? 0 : distance === 0 ? 0.6 : distance === 1 ? 0.8 : 1;
-          return (
-            <div
-              key={day.date}
-              className="flex h-full items-center"
-              style={{ width: BAR_WIDTH }}
-            >
+        <span aria-hidden="true">&#8203;</span>
+        <div
+          ref={barsRef}
+          aria-hidden="true"
+          className="ml-auto flex items-baseline opacity-60 saturate-50 transition-[opacity,filter] duration-300 group-hover:opacity-100 group-hover:saturate-100 group-focus-visible:opacity-100 group-focus-visible:saturate-100"
+          style={{ gap: BAR_GAP }}
+        >
+          {days.map((day, i) => {
+            const distance = hovered === null ? Infinity : Math.abs(i - hovered);
+            const scale = !shown ? 0 : distance === 0 ? 0.6 : distance === 1 ? 0.8 : 1;
+            return (
               <div
-                className={cn("h-full w-full rounded-[2px]", LEVEL_CLASSES[day.level])}
+                key={day.date}
+                className={cn("h-[0.727em] rounded-[2px]", LEVEL_CLASSES[day.level])}
                 style={{
+                  width: BAR_WIDTH,
                   transform: `scaleY(${scale})`,
+                  transformOrigin: "bottom",
                   opacity: shown ? 1 : 0,
                   transition: animate
                     ? `transform ${hovered === null && shown ? 400 : 150}ms cubic-bezier(0.34, 1.56, 0.64, 1) ${
@@ -126,17 +134,20 @@ export default function GithubContributions({ days, username, className }: Githu
                     : undefined,
                 }}
               />
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
 
-      <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] leading-none text-muted-foreground/80">
-        <span className="flex items-center gap-1">
-          <Github className="h-3 w-3 shrink-0" aria-hidden="true" />
+      {/* Same line box as "Designer" (14px on 20px), so the smaller caption
+          shares its baseline */}
+      <div className="flex h-5 items-baseline text-sm leading-5">
+        <span aria-hidden="true">&#8203;</span>
+        <span className="flex items-baseline gap-1 text-xs text-muted-foreground/80">
+          <Github className="h-3 w-3 shrink-0 self-center" aria-hidden="true" />
           {plural(total)}
         </span>
-        <span className="text-muted-foreground/60">{days.length}d</span>
+        <span className="ml-auto pl-2 text-xs text-muted-foreground/60">{days.length}d</span>
       </div>
 
       {/* Hover tooltip */}
