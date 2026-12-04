@@ -75,23 +75,23 @@ export default async function WorkItemPage({
         {/* Header */}
         <AnimateOnScroll loadOnMount={true}>
           <div className="mb-8">
-            <h1 className="text-4xl font-bold mb-2">{work.title}</h1>
-            <p className="text-muted-foreground text-lg">{work.subtitle}</p>
+            <h1 className="font-medium">{work.title}</h1>
+            <p className="text-muted-foreground">{work.subtitle}</p>
           </div>
         </AnimateOnScroll>
 
         {/* Details Grid */}
         <AnimateOnScroll loadOnMount={true}>
-          <div
-            className="grid gap-x-6 gap-y-4 mb-6 text-sm"
+          <dl
+            className="grid gap-x-6 gap-y-2 mb-8 text-sm"
             style={{ gridTemplateColumns: "auto 1fr" }}
           >
-            <div className="text-muted-foreground">Company</div>
-            <div className="text-foreground">{work.company}</div>
+            <dt className="text-muted-foreground">Company</dt>
+            <dd>{work.company}</dd>
 
-            <div className="text-muted-foreground">Year</div>
-            <div className="text-foreground">{work.year}</div>
-          </div>
+            <dt className="text-muted-foreground">Year</dt>
+            <dd className="tabular-nums">{work.year}</dd>
+          </dl>
         </AnimateOnScroll>
 
         {/* Website Button */}
@@ -102,7 +102,7 @@ export default async function WorkItemPage({
               target="_blank"
               rel="noopener noreferrer"
             >
-              <Button variant="outline" className="mb-8 bg-transparent">
+              <Button variant="outline" className="mb-12 bg-transparent">
                 Website
                 <ArrowUpRight className="w-4 h-4 -ml-1 align-middle" />
               </Button>
@@ -113,7 +113,7 @@ export default async function WorkItemPage({
         {/* Cover Image */}
         {work.coverImage && (
           <AnimateOnScroll loadOnMount={true}>
-            <div className="mb-8 rounded-lg overflow-hidden bg-gray-50">
+            <div className="mb-12 rounded-2xl overflow-hidden bg-muted/50">
               <Image
                 src={work.coverImage.src}
                 alt={work.coverImage.alt || work.title}
@@ -127,7 +127,7 @@ export default async function WorkItemPage({
 
         {/* Body Content */}
         <AnimateOnScroll loadOnMount={true}>
-          <div className="mb-12">
+          <div className="mb-16">
             {work.body ? (
               <MarkdownContent content={work.body} />
             ) : (
@@ -141,14 +141,14 @@ export default async function WorkItemPage({
         {/* More work section */}
         {otherWorkItems.length > 0 && (
           <AnimateOnScroll loadOnMount={true}>
-            <div className="mb-12">
-              <h3 className="font-semibold mb-6">More work</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <section className="mb-16">
+              <h2 className="font-medium mb-4">More work</h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {otherWorkItems.map((item) => (
                   <WorkCard key={item.slug} item={item} showFeatured />
                 ))}
               </div>
-            </div>
+            </section>
           </AnimateOnScroll>
         )}
 

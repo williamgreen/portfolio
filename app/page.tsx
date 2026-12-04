@@ -13,6 +13,7 @@ import BottomNavigation from "@/components/bottom-navigation";
 import Footer from "@/components/footer";
 import AnimateOnScroll from "@/components/animate-on-scroll";
 import WorkCard from "@/components/work-card";
+import DownloadCard from "@/components/download-card";
 import { getWorkItems } from "@/lib/work";
 import GithubContributions from "@/components/github-contributions";
 import { GITHUB_USERNAME, getRecentContributions } from "@/lib/github";
@@ -39,7 +40,7 @@ export default async function HomePage() {
               />
             </div>
             <div>
-              <h1 className="font-semibold text-foreground">Will Green</h1>
+              <h1 className="font-medium">Will Green</h1>
               <p className="text-muted-foreground text-sm">Designer</p>
             </div>
             {contributions && (
@@ -67,14 +68,14 @@ export default async function HomePage() {
                 >
                   Ravelin
                 </Link>, making software to help companies detect and prevent fraud.
-                I also make things at{" "}
+                I'm also making{" "}
                 <Link
-                  href="https://mostlywork.ing"
+                  href="https://usemacro.app"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-neutral-800 dark:text-neutral-200 font-medium underline decoration-dotted decoration-neutral-300 dark:decoration-neutral-600 underline-offset-[3px] hover:text-neutral-500 dark:hover:text-neutral-400 transition-colors duration-100"
                 >
-                  mostlywork.ing
+                  Macro
                 </Link>{" "}
                 and work part-time as a{" "}
                 <Link
@@ -98,7 +99,9 @@ export default async function HomePage() {
         <AnimateOnScroll loadOnMount={true}>
           <div className="flex gap-3 mb-12">
             <Link href="/contact">
-              <Button className="bg-foreground text-background hover:bg-foreground/90">
+              {/* Lightens to dark grey on hover: main's 90% black was too
+                  close to the resting colour to notice */}
+              <Button className="bg-foreground text-background hover:bg-neutral-700">
                 <Mail className="w-4 h-4 mr-2" />
                 Get in touch
               </Button>
@@ -120,15 +123,15 @@ export default async function HomePage() {
         {/* Elsewhere Section */}
         <AnimateOnScroll loadOnMount={true}>
           <section className="mb-16">
-            <h3 className="font-semibold text-xl mb-4">Elsewhere</h3>
+            <h2 className="font-medium mb-4">Elsewhere</h2>
             <div className="flex flex-wrap gap-4">
               <Link
                 href="https://x.com/willtgr"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-muted-foreground hover:text-foreground flex items-center gap-1"
+                className="group text-muted-foreground hover:text-foreground transition-colors duration-200 flex items-center gap-1"
               >
-                X.com <ArrowUpRight className="w-4 h-4 inline" />
+                X.com <ArrowUpRight className="w-4 h-4 inline transition-transform duration-200 motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5" />
               </Link>
               {/* Desktop only: on phones the GitHub widget in the header is
                   already a clear link to the profile */}
@@ -136,33 +139,33 @@ export default async function HomePage() {
                 href="https://github.com/williamgreen"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-muted-foreground hover:text-foreground hidden sm:flex items-center gap-1"
+                className="group text-muted-foreground hover:text-foreground transition-colors duration-200 hidden sm:flex items-center gap-1"
               >
-                GitHub <ArrowUpRight className="w-4 h-4 inline" />
+                GitHub <ArrowUpRight className="w-4 h-4 inline transition-transform duration-200 motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5" />
               </Link>
               <Link
                 href="https://instagram.com/willtg"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-muted-foreground hover:text-foreground flex items-center gap-1"
+                className="group text-muted-foreground hover:text-foreground transition-colors duration-200 flex items-center gap-1"
               >
-                Instagram <ArrowUpRight className="w-4 h-4 inline" />
+                Instagram <ArrowUpRight className="w-4 h-4 inline transition-transform duration-200 motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5" />
               </Link>
               <Link
                 href="https://www.cosmos.so/willgreen"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-muted-foreground hover:text-foreground flex items-center gap-1"
+                className="group text-muted-foreground hover:text-foreground transition-colors duration-200 flex items-center gap-1"
               >
-                Cosmos <ArrowUpRight className="w-4 h-4 inline" />
+                Cosmos <ArrowUpRight className="w-4 h-4 inline transition-transform duration-200 motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5" />
               </Link>
               <Link
                 href="https://www.linkedin.com/in/williamanthonygreen/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-muted-foreground hover:text-foreground flex items-center gap-1"
+                className="group text-muted-foreground hover:text-foreground transition-colors duration-200 flex items-center gap-1"
               >
-                LinkedIn <ArrowUpRight className="w-4 h-4 inline" />
+                LinkedIn <ArrowUpRight className="w-4 h-4 inline transition-transform duration-200 motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5" />
               </Link>
             </div>
           </section>
@@ -171,13 +174,13 @@ export default async function HomePage() {
         {/* Work Section */}
         <AnimateOnScroll loadOnMount={true}>
           <section className="mb-16">
-            <div className="flex items-center justify-between mb-6">
-              <h3 className="font-semibold text-xl">Work</h3>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="font-medium">Work</h2>
               <Link
                 href="/work"
-                className="text-muted-foreground hover:text-foreground flex items-center gap-1"
+                className="group text-muted-foreground hover:text-foreground transition-colors duration-200 flex items-center gap-1"
               >
-                All <ArrowRight className="w-4 h-4 inline" />
+                All <ArrowRight className="w-4 h-4 inline transition-transform duration-200 motion-safe:group-hover:translate-x-1" />
               </Link>
             </div>
 
@@ -213,76 +216,29 @@ export default async function HomePage() {
         {/* Downloads Section */}
         <AnimateOnScroll loadOnMount={true}>
           <section className="mb-16">
-            <div className="flex items-center justify-between mb-6">
-              <h3 className="font-semibold text-xl">Downloads</h3>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="font-medium">Downloads</h2>
               <Link
                 href="/downloads"
-                className="text-muted-foreground hover:text-foreground flex items-center gap-1"
+                className="group text-muted-foreground hover:text-foreground transition-colors duration-200 flex items-center gap-1"
               >
-                All <ArrowRight className="w-4 h-4 inline" />
+                All <ArrowRight className="w-4 h-4 inline transition-transform duration-200 motion-safe:group-hover:translate-x-1" />
               </Link>
             </div>
 
-            <div className="flex flex-col gap-4">
-              <Link
+            <div className="flex flex-col gap-3">
+              <DownloadCard
                 href="https://willgreen.gumroad.com/l/garmin"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <div className="flex items-center gap-4 p-4 rounded-lg border shadow-sm hover:shadow-md hover:bg-muted/50 transition-all duration-300 cursor-pointer">
-                  <div className="w-10 h-10 ios-app-icon overflow-hidden">
-                    <Image
-                      src="/garmin-icons.png"
-                      alt="Garmin Icons"
-                      width={40}
-                      height={40}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2">
-                      <h4 className="font-medium">Garmin Icons</h4>
-                      <ArrowUpRight className="w-3 h-3 text-muted-foreground inline" />
-                    </div>
-                    <p className="text-sm text-muted-foreground">
-                      Alternative icons for the Garmin Connect app.
-                    </p>
-                  </div>
-                  <span className="text-xs bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200 px-2 py-1 rounded">
-                    Free
-                  </span>
-                </div>
-              </Link>
-
-              <Link
+                image="/garmin-icons.png"
+                title="Garmin Icons"
+                description="Alternative icons for the Garmin Connect app."
+              />
+              <DownloadCard
                 href="https://willgreen.gumroad.com/l/fotmob-icons"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <div className="flex items-center gap-4 p-4 rounded-lg border shadow-sm hover:shadow-md hover:bg-muted/50 transition-all duration-300 cursor-pointer">
-                  <div className="w-10 h-10 ios-app-icon overflow-hidden">
-                    <Image
-                      src="/fotmob-icons.png"
-                      alt="FotMob Icons"
-                      width={40}
-                      height={40}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2">
-                      <h4 className="font-medium">FotMob Icons</h4>
-                      <ArrowUpRight className="w-3 h-3 text-muted-foreground inline" />
-                    </div>
-                    <p className="text-sm text-muted-foreground">
-                      Alternative icons for the FotMob app.
-                    </p>
-                  </div>
-                  <span className="text-xs bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200 px-2 py-1 rounded">
-                    Free
-                  </span>
-                </div>
-              </Link>
+                image="/fotmob-icons.png"
+                title="FotMob Icons"
+                description="Alternative icons for the FotMob app."
+              />
             </div>
 
             <Link
@@ -314,9 +270,7 @@ export default async function HomePage() {
         {/* Side-Project Graveyard Section */}
         <AnimateOnScroll loadOnMount={true}>
           <section className="mb-16">
-            <h3 className="font-semibold text-xl mb-6">
-              Side-Project Graveyard
-            </h3>
+            <h2 className="font-medium mb-4">Side-Project Graveyard</h2>
 
             <div className="space-y-2">
               {[
@@ -348,7 +302,7 @@ export default async function HomePage() {
                       <ArrowUpRight className="w-3 h-3 text-muted-foreground inline" />
                     </div>
                     <div className="flex-1 mx-4 border-b border-dotted border-muted-foreground/30"></div>
-                    <span className="text-sm text-muted-foreground">
+                    <span className="text-sm text-muted-foreground tabular-nums">
                       {item.period}
                     </span>
                   </div>
