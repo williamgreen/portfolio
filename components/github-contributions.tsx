@@ -89,7 +89,7 @@ export default function GithubContributions({ days, username, className }: Githu
             baseline and are as tall as Inter's capitals, so they line up with
             the top and bottom of "Will Green" */}
         <div
-          className="flex h-6 items-baseline text-base font-semibold leading-6"
+          className="flex h-6 items-baseline text-base font-medium leading-6"
           onPointerMove={(e) => {
             // Mouse only: on a touchscreen a tap should go straight to GitHub
             if (e.pointerType !== "mouse") return;
@@ -108,7 +108,7 @@ export default function GithubContributions({ days, username, className }: Githu
           <div
             ref={barsRef}
             aria-hidden="true"
-            className="ml-auto flex items-baseline gap-[2px] max-sm:w-0 max-sm:min-w-full sm:gap-[3px] opacity-60 saturate-50 transition-[opacity,filter] duration-300 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-hover:saturate-100 group-focus-visible:opacity-100 group-focus-visible:saturate-100"
+            className="ml-auto flex items-baseline gap-[2px] max-sm:w-0 max-sm:min-w-full sm:gap-[4px] opacity-60 saturate-50 transition-[opacity,filter] duration-300 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-hover:saturate-100 group-focus-visible:opacity-100 group-focus-visible:saturate-100"
           >
             {days.map((day, i) => {
               const distance = hovered === null ? Infinity : Math.abs(i - hovered);
@@ -118,8 +118,9 @@ export default function GithubContributions({ days, username, className }: Githu
                   key={day.date}
                   className={cn(
                     // On phones the bars share out the label's width between
-                    // them; on desktop they're a fixed width
-                    "h-[0.727em] rounded-[2px] max-sm:min-w-0 max-sm:flex-1 sm:w-[7px]",
+                    // them; on desktop they're a fixed width, wide enough
+                    // together for the longest caption beneath them
+                    "h-[0.727em] rounded-[2px] max-sm:min-w-0 max-sm:flex-1 sm:w-[9px]",
                     i < days.length - MOBILE_DAYS && "max-sm:hidden",
                     LEVEL_CLASSES[day.level],
                   )}
@@ -139,18 +140,18 @@ export default function GithubContributions({ days, username, className }: Githu
           </div>
         </div>
 
-        {/* Same line box as "Designer" (14px on 20px), so the smaller caption
-            shares its baseline. Hovering a bar swaps the summary for that day's
+        {/* Same style and line box as "Designer" (14px on 20px), so the two
+            share a baseline. Hovering a bar swaps the summary for that day's
             details in the same spot, rather than a tooltip that could be cut off
             at the top of the page. */}
-        <div className="relative text-sm leading-5 whitespace-nowrap sm:w-0 sm:min-w-full">
+        <div className="relative text-sm leading-5 text-muted-foreground whitespace-nowrap sm:w-0 sm:min-w-full">
           {/* Phones: no hover, so just make it clear a tap opens GitHub */}
           <div className="flex h-5 items-baseline sm:hidden">
             <span aria-hidden="true">&#8203;</span>
-            <span className="flex items-baseline gap-1 text-xs text-muted-foreground">
-              <Github className="h-3 w-3 shrink-0 self-center" aria-hidden="true" />
+            <span className="flex items-baseline gap-1">
+              <Github className="h-3.5 w-3.5 shrink-0 self-center" aria-hidden="true" />
               GitHub
-              <ArrowUpRight className="-ml-0.5 h-3 w-3 shrink-0 self-center" aria-hidden="true" />
+              <ArrowUpRight className="-ml-0.5 h-3.5 w-3.5 shrink-0 self-center" aria-hidden="true" />
             </span>
           </div>
           <div
@@ -158,11 +159,11 @@ export default function GithubContributions({ days, username, className }: Githu
             style={{ opacity: open ? 0 : 1 }}
           >
             <span aria-hidden="true">&#8203;</span>
-            <span className="flex items-baseline gap-1 text-xs text-muted-foreground/80">
-              <Github className="h-3 w-3 shrink-0 self-center" aria-hidden="true" />
+            <span className="flex items-baseline gap-1">
+              <Github className="h-3.5 w-3.5 shrink-0 self-center" aria-hidden="true" />
               {plural(total)}
             </span>
-            <span className="ml-auto pl-2 text-xs text-muted-foreground/60">{days.length}d</span>
+            <span className="ml-auto pl-2">{days.length}d</span>
           </div>
           <div
             aria-hidden="true"
@@ -172,8 +173,8 @@ export default function GithubContributions({ days, username, className }: Githu
             <span>&#8203;</span>
             {shownDay && (
               <>
-                <span className="text-xs font-medium text-foreground/80">{formatDay(shownDay.date)}</span>
-                <span className="ml-auto pl-2 text-xs text-muted-foreground/80">
+                <span className="font-medium text-foreground">{formatDay(shownDay.date)}</span>
+                <span className="ml-auto pl-2">
                   {shownDay.count === 0 ? "No contributions" : plural(shownDay.count)}
                 </span>
               </>
