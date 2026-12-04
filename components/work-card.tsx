@@ -8,7 +8,7 @@ import type { WorkItem } from "@/lib/work"
 function ArrowButton({ external = false }: { external?: boolean }) {
   const Icon = external ? ArrowUpRight : ArrowRight
   return (
-    <div className="w-6 h-6 rounded-full bg-muted/50 flex items-center justify-center group-hover:bg-muted transition-all duration-300">
+    <div className="w-6 h-6 shrink-0 rounded-full bg-muted/50 flex items-center justify-center group-hover:bg-muted transition-all duration-300">
       <Icon className="w-3 h-3 text-foreground" />
     </div>
   )
@@ -42,10 +42,6 @@ export default function WorkCard({ item, className, showFeatured = false }: Work
       )}
     >
       <div className="group relative h-full overflow-hidden rounded-2xl bg-white border border-border shadow-sm hover:shadow-md transition-all duration-300">
-        <div className={cn("absolute top-4 right-4 z-20", item.wide && "md:hidden")}>
-          <ArrowButton external={external} />
-        </div>
-
         {(item.coverImage || item.coverVideo) && (
           <div
             className={cn(
@@ -80,7 +76,7 @@ export default function WorkCard({ item, className, showFeatured = false }: Work
 
         <div
           className={cn(
-            "relative z-10 p-4 pr-12 h-full flex flex-col",
+            "relative z-10 p-4 h-full flex flex-col",
             item.wide && "md:w-1/2 md:justify-center md:p-6",
           )}
         >
@@ -88,11 +84,7 @@ export default function WorkCard({ item, className, showFeatured = false }: Work
             <div className="flex items-center gap-2 mb-1">
               <h3 className="font-medium">{item.company}</h3>
               {showFeatured && item.featured && <NewBadge />}
-              {item.wide && (
-                <span className="hidden md:inline-flex">
-                  <ArrowButton external={external} />
-                </span>
-              )}
+              <ArrowButton external={external} />
             </div>
             <p className="text-muted-foreground mb-1">{item.subtitle}</p>
             <span className="text-sm text-muted-foreground">{item.year}</span>
