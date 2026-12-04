@@ -3,6 +3,7 @@ import Link from "next/link";
 import {
   Calendar,
   Download,
+  Mail,
   ShoppingBag,
   ArrowUpRight,
   ArrowRight,
@@ -12,7 +13,6 @@ import BottomNavigation from "@/components/bottom-navigation";
 import Footer from "@/components/footer";
 import AnimateOnScroll from "@/components/animate-on-scroll";
 import WorkCard from "@/components/work-card";
-import OpeningMailIcon from "@/components/opening-mail-icon";
 import DownloadCard from "@/components/download-card";
 import { getWorkItems } from "@/lib/work";
 import GithubContributions from "@/components/github-contributions";
@@ -99,10 +99,10 @@ export default async function HomePage() {
         <AnimateOnScroll loadOnMount={true}>
           <div className="flex gap-3 mb-12">
             <Link href="/contact">
-              {/* Hovers like the cards: it stays put and picks up their
-                  shadow, while the envelope's flap opens */}
-              <Button className="group bg-foreground text-background hover:bg-foreground shadow-sm hover:shadow-md transition-shadow duration-300">
-                <OpeningMailIcon className="mr-2" />
+              {/* Lightens to dark grey on hover: main's 90% black was too
+                  close to the resting colour to notice */}
+              <Button className="bg-foreground text-background hover:bg-neutral-700">
+                <Mail className="w-4 h-4 mr-2" />
                 Get in touch
               </Button>
             </Link>
