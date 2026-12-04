@@ -15,7 +15,6 @@ import AnimateOnScroll from "@/components/animate-on-scroll";
 import WorkCard from "@/components/work-card";
 import DownloadCard from "@/components/download-card";
 import { getWorkItems } from "@/lib/work";
-import { textLink } from "@/lib/styles";
 import GithubContributions from "@/components/github-contributions";
 import { GITHUB_USERNAME, getRecentContributions } from "@/lib/github";
 
@@ -65,7 +64,7 @@ export default async function HomePage() {
                   href="https://www.ravelin.com/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={textLink}
+                  className="text-neutral-800 dark:text-neutral-200 font-medium underline decoration-dotted decoration-neutral-300 dark:decoration-neutral-600 underline-offset-[3px] hover:text-neutral-500 dark:hover:text-neutral-400 transition-colors duration-100"
                 >
                   Ravelin
                 </Link>, making software to help companies detect and prevent fraud.
@@ -74,7 +73,7 @@ export default async function HomePage() {
                   href="https://mostlywork.ing"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={textLink}
+                  className="text-neutral-800 dark:text-neutral-200 font-medium underline decoration-dotted decoration-neutral-300 dark:decoration-neutral-600 underline-offset-[3px] hover:text-neutral-500 dark:hover:text-neutral-400 transition-colors duration-100"
                 >
                   mostlywork.ing
                 </Link>{" "}
@@ -83,7 +82,7 @@ export default async function HomePage() {
                   href="https://instagram.com/willgmoves"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={textLink}
+                  className="text-neutral-800 dark:text-neutral-200 font-medium underline decoration-dotted decoration-neutral-300 dark:decoration-neutral-600 underline-offset-[3px] hover:text-neutral-500 dark:hover:text-neutral-400 transition-colors duration-100"
                 >
                   personal trainer
                 </Link>.
@@ -123,14 +122,14 @@ export default async function HomePage() {
         <AnimateOnScroll loadOnMount={true}>
           <section className="mb-16">
             <h2 className="font-medium mb-4">Elsewhere</h2>
-            <div className="flex flex-wrap gap-x-5 gap-y-2">
+            <div className="flex flex-wrap gap-4">
               <Link
                 href="https://x.com/willtgr"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1"
+                className="text-muted-foreground hover:text-foregroundflex items-center gap-1"
               >
-                X.com <ArrowUpRight className="size-3.5" />
+                X.com <ArrowUpRight className="w-4 h-4 inline" />
               </Link>
               {/* Desktop only: on phones the GitHub widget in the header is
                   already a clear link to the profile */}
@@ -138,33 +137,33 @@ export default async function HomePage() {
                 href="https://github.com/williamgreen"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-muted-foreground hover:text-foreground transition-colors hidden sm:flex items-center gap-1"
+                className="text-muted-foreground hover:text-foregroundhidden sm:flex items-center gap-1"
               >
-                GitHub <ArrowUpRight className="size-3.5" />
+                GitHub <ArrowUpRight className="w-4 h-4 inline" />
               </Link>
               <Link
                 href="https://instagram.com/willtg"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1"
+                className="text-muted-foreground hover:text-foregroundflex items-center gap-1"
               >
-                Instagram <ArrowUpRight className="size-3.5" />
+                Instagram <ArrowUpRight className="w-4 h-4 inline" />
               </Link>
               <Link
                 href="https://www.cosmos.so/willgreen"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1"
+                className="text-muted-foreground hover:text-foregroundflex items-center gap-1"
               >
-                Cosmos <ArrowUpRight className="size-3.5" />
+                Cosmos <ArrowUpRight className="w-4 h-4 inline" />
               </Link>
               <Link
                 href="https://www.linkedin.com/in/williamanthonygreen/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1"
+                className="text-muted-foreground hover:text-foregroundflex items-center gap-1"
               >
-                LinkedIn <ArrowUpRight className="size-3.5" />
+                LinkedIn <ArrowUpRight className="w-4 h-4 inline" />
               </Link>
             </div>
           </section>
@@ -177,9 +176,9 @@ export default async function HomePage() {
               <h2 className="font-medium">Work</h2>
               <Link
                 href="/work"
-                className="text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1"
+                className="text-muted-foreground hover:text-foregroundflex items-center gap-1"
               >
-                All <ArrowRight className="size-3.5" />
+                All <ArrowRight className="w-4 h-4 inline" />
               </Link>
             </div>
 
@@ -219,9 +218,9 @@ export default async function HomePage() {
               <h2 className="font-medium">Downloads</h2>
               <Link
                 href="/downloads"
-                className="text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1"
+                className="text-muted-foreground hover:text-foregroundflex items-center gap-1"
               >
-                All <ArrowRight className="size-3.5" />
+                All <ArrowRight className="w-4 h-4 inline" />
               </Link>
             </div>
 
@@ -271,7 +270,7 @@ export default async function HomePage() {
           <section className="mb-16">
             <h2 className="font-medium mb-4">Side-Project Graveyard</h2>
 
-            <div className="space-y-1">
+            <div className="space-y-2">
               {[
                 {
                   project: "Pixelwork",
@@ -295,10 +294,10 @@ export default async function HomePage() {
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  <div className="flex justify-between items-center py-1 hover:bg-muted/50 transition-colors rounded-md px-2 -mx-2">
+                  <div className="flex justify-between items-center py-1 hover:bg-muted/50 transition-colors rounded px-2 -mx-2">
                     <div className="flex items-center gap-1">
-                      <span>{item.project}</span>
-                      <ArrowUpRight className="size-3.5 text-muted-foreground" />
+                      <span className="text-foreground">{item.project}</span>
+                      <ArrowUpRight className="w-3 h-3 text-muted-foreground inline" />
                     </div>
                     <div className="flex-1 mx-4 border-b border-dotted border-muted-foreground/30"></div>
                     <span className="text-sm text-muted-foreground tabular-nums">

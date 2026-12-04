@@ -1,7 +1,6 @@
 import Image from "next/image"
 import Link from "next/link"
 import ReactMarkdown from "react-markdown"
-import { textLink } from "@/lib/styles"
 
 interface MarkdownContentProps {
   content: string
@@ -28,7 +27,12 @@ export default function MarkdownContent({ content }: MarkdownContentProps) {
             <blockquote className="border-l-2 border-border pl-4 my-6">{children}</blockquote>
           ),
           a: ({ href, children }) => (
-            <Link href={href || "#"} className={textLink} target="_blank" rel="noopener noreferrer">
+            <Link
+              href={href || "#"}
+              className="text-foreground font-medium underline hover:no-underline"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               {children}
             </Link>
           ),
@@ -36,7 +40,7 @@ export default function MarkdownContent({ content }: MarkdownContentProps) {
             if (!src || typeof src !== "string") return null
             return (
               <div className="my-8">
-                <Image src={src} alt={alt || ""} width={1200} height={800} className="rounded-2xl w-full h-auto" />
+                <Image src={src} alt={alt || ""} width={1200} height={800} className="rounded-lg w-full h-auto" />
               </div>
             )
           },
