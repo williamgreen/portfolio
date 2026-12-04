@@ -4,6 +4,7 @@ import {
   Calendar,
   Download,
   Mail,
+  MailOpen,
   ShoppingBag,
   ArrowUpRight,
   ArrowRight,
@@ -68,14 +69,14 @@ export default async function HomePage() {
                 >
                   Ravelin
                 </Link>, making software to help companies detect and prevent fraud.
-                I also make things at{" "}
+                I'm also making{" "}
                 <Link
-                  href="https://mostlywork.ing"
+                  href="https://usemacro.app"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-neutral-800 dark:text-neutral-200 font-medium underline decoration-dotted decoration-neutral-300 dark:decoration-neutral-600 underline-offset-[3px] hover:text-neutral-500 dark:hover:text-neutral-400 transition-colors duration-100"
                 >
-                  mostlywork.ing
+                  Macro
                 </Link>{" "}
                 and work part-time as a{" "}
                 <Link
@@ -99,8 +100,13 @@ export default async function HomePage() {
         <AnimateOnScroll loadOnMount={true}>
           <div className="flex gap-3 mb-12">
             <Link href="/contact">
-              <Button className="bg-foreground text-background hover:bg-foreground/90">
-                <Mail className="w-4 h-4 mr-2" />
+              {/* On hover the button takes on the lime of the avatar and the
+                  envelope opens; it presses in slightly when clicked */}
+              <Button className="group bg-foreground text-background hover:bg-[#c0fe13] hover:text-neutral-950 transition-[background-color,color,transform] duration-200 motion-safe:active:scale-[0.97]">
+                <span className="relative mr-2 size-4" aria-hidden="true">
+                  <Mail className="absolute inset-0 transition-opacity duration-200 group-hover:opacity-0" />
+                  <MailOpen className="absolute inset-0 opacity-0 transition-opacity duration-200 group-hover:opacity-100" />
+                </span>
                 Get in touch
               </Button>
             </Link>
@@ -127,9 +133,9 @@ export default async function HomePage() {
                 href="https://x.com/willtgr"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-muted-foreground hover:text-foregroundflex items-center gap-1"
+                className="group text-muted-foreground hover:text-foreground transition-colors duration-200 flex items-center gap-1"
               >
-                X.com <ArrowUpRight className="w-4 h-4 inline" />
+                X.com <ArrowUpRight className="w-4 h-4 inline transition-transform duration-200 motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5" />
               </Link>
               {/* Desktop only: on phones the GitHub widget in the header is
                   already a clear link to the profile */}
@@ -137,33 +143,33 @@ export default async function HomePage() {
                 href="https://github.com/williamgreen"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-muted-foreground hover:text-foregroundhidden sm:flex items-center gap-1"
+                className="group text-muted-foreground hover:text-foreground transition-colors duration-200 hidden sm:flex items-center gap-1"
               >
-                GitHub <ArrowUpRight className="w-4 h-4 inline" />
+                GitHub <ArrowUpRight className="w-4 h-4 inline transition-transform duration-200 motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5" />
               </Link>
               <Link
                 href="https://instagram.com/willtg"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-muted-foreground hover:text-foregroundflex items-center gap-1"
+                className="group text-muted-foreground hover:text-foreground transition-colors duration-200 flex items-center gap-1"
               >
-                Instagram <ArrowUpRight className="w-4 h-4 inline" />
+                Instagram <ArrowUpRight className="w-4 h-4 inline transition-transform duration-200 motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5" />
               </Link>
               <Link
                 href="https://www.cosmos.so/willgreen"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-muted-foreground hover:text-foregroundflex items-center gap-1"
+                className="group text-muted-foreground hover:text-foreground transition-colors duration-200 flex items-center gap-1"
               >
-                Cosmos <ArrowUpRight className="w-4 h-4 inline" />
+                Cosmos <ArrowUpRight className="w-4 h-4 inline transition-transform duration-200 motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5" />
               </Link>
               <Link
                 href="https://www.linkedin.com/in/williamanthonygreen/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-muted-foreground hover:text-foregroundflex items-center gap-1"
+                className="group text-muted-foreground hover:text-foreground transition-colors duration-200 flex items-center gap-1"
               >
-                LinkedIn <ArrowUpRight className="w-4 h-4 inline" />
+                LinkedIn <ArrowUpRight className="w-4 h-4 inline transition-transform duration-200 motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5" />
               </Link>
             </div>
           </section>
@@ -176,9 +182,9 @@ export default async function HomePage() {
               <h2 className="font-medium">Work</h2>
               <Link
                 href="/work"
-                className="text-muted-foreground hover:text-foregroundflex items-center gap-1"
+                className="group text-muted-foreground hover:text-foreground transition-colors duration-200 flex items-center gap-1"
               >
-                All <ArrowRight className="w-4 h-4 inline" />
+                All <ArrowRight className="w-4 h-4 inline transition-transform duration-200 motion-safe:group-hover:translate-x-1" />
               </Link>
             </div>
 
@@ -218,9 +224,9 @@ export default async function HomePage() {
               <h2 className="font-medium">Downloads</h2>
               <Link
                 href="/downloads"
-                className="text-muted-foreground hover:text-foregroundflex items-center gap-1"
+                className="group text-muted-foreground hover:text-foreground transition-colors duration-200 flex items-center gap-1"
               >
-                All <ArrowRight className="w-4 h-4 inline" />
+                All <ArrowRight className="w-4 h-4 inline transition-transform duration-200 motion-safe:group-hover:translate-x-1" />
               </Link>
             </div>
 
