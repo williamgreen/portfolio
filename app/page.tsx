@@ -3,8 +3,6 @@ import Link from "next/link";
 import {
   Calendar,
   Download,
-  Mail,
-  MailOpen,
   ShoppingBag,
   ArrowUpRight,
   ArrowRight,
@@ -14,6 +12,7 @@ import BottomNavigation from "@/components/bottom-navigation";
 import Footer from "@/components/footer";
 import AnimateOnScroll from "@/components/animate-on-scroll";
 import WorkCard from "@/components/work-card";
+import OpeningMailIcon from "@/components/opening-mail-icon";
 import DownloadCard from "@/components/download-card";
 import { getWorkItems } from "@/lib/work";
 import GithubContributions from "@/components/github-contributions";
@@ -100,13 +99,10 @@ export default async function HomePage() {
         <AnimateOnScroll loadOnMount={true}>
           <div className="flex gap-3 mb-12">
             <Link href="/contact">
-              {/* Stays black on hover: it lifts off the page onto a soft
-                  shadow and the envelope opens, then presses in when clicked */}
-              <Button className="group bg-foreground text-background hover:bg-foreground hover:shadow-[0_8px_20px_-6px_rgba(0,0,0,0.45)] transition-[box-shadow,transform] duration-200 motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 motion-safe:active:scale-[0.97]">
-                <span className="relative mr-2 size-4" aria-hidden="true">
-                  <Mail className="absolute inset-0 transition-opacity duration-200 group-hover:opacity-0" />
-                  <MailOpen className="absolute inset-0 opacity-0 transition-opacity duration-200 group-hover:opacity-100" />
-                </span>
+              {/* Hovers like the cards: it stays put and picks up their
+                  shadow, while the envelope's flap opens */}
+              <Button className="group bg-foreground text-background hover:bg-foreground shadow-sm hover:shadow-md transition-shadow duration-300">
+                <OpeningMailIcon className="mr-2" />
                 Get in touch
               </Button>
             </Link>
