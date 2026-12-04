@@ -5,13 +5,15 @@ import CoverVideo from "@/components/cover-video"
 import { cn } from "@/lib/utils"
 import type { WorkItem } from "@/lib/work"
 
-// A plain arrow right after the name, like the "X.com ↗" and "All →" links
+// A plain arrow at the end of the title row, like the "X.com ↗" and "All →"
+// links. The row's gap is 8px (for the badge); -ml-1 brings the arrow in to
+// 4px, so it stays close to whatever it follows.
 function CardArrow({ external = false }: { external?: boolean }) {
   const Icon = external ? ArrowUpRight : ArrowRight
   return (
     <Icon
       aria-hidden="true"
-      className="w-4 h-4 shrink-0 text-muted-foreground group-hover:text-foreground transition-colors duration-300"
+      className="-ml-1 w-4 h-4 shrink-0 text-muted-foreground group-hover:text-foreground transition-colors duration-300"
     />
   )
 }
@@ -84,11 +86,10 @@ export default function WorkCard({ item, className, showFeatured = false }: Work
         >
           <div className="text-foreground">
             <div className="flex items-center gap-2 mb-1">
-              <h3 className="font-medium flex items-center gap-1">
-                {item.company}
-                <CardArrow external={external} />
-              </h3>
+              <h3 className="font-medium">{item.company}</h3>
+              {/* The badge sits straight after the name, where it is on main */}
               {showFeatured && item.featured && <NewBadge />}
+              <CardArrow external={external} />
             </div>
             <p className="text-muted-foreground mb-1">{item.subtitle}</p>
             <span className="text-sm text-muted-foreground">{item.year}</span>
