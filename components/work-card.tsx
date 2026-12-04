@@ -14,14 +14,6 @@ function ArrowButton({ external = false }: { external?: boolean }) {
   )
 }
 
-function NewBadge() {
-  return (
-    <span className="text-xs bg-blue-500 text-white px-2 py-1 rounded-full font-medium shadow-sm">
-      New
-    </span>
-  )
-}
-
 interface WorkCardProps {
   item: WorkItem
   className?: string
@@ -85,17 +77,24 @@ export default function WorkCard({ item, className, showFeatured = false }: Work
           )}
         >
           <div className="text-foreground">
-            <div className="flex items-center gap-2 mb-1">
-              <h4 className="font-medium">{item.company}</h4>
-              {showFeatured && item.featured && <NewBadge />}
+            <div className="flex items-center gap-2">
+              <h3 className="font-medium">{item.company}</h3>
               {item.wide && (
                 <span className="hidden md:inline-flex">
                   <ArrowButton external={external} />
                 </span>
               )}
             </div>
-            <p className="text-sm text-muted-foreground mb-1">{item.subtitle}</p>
-            <span className="text-xs text-muted-foreground">{item.year}</span>
+            <p className="text-muted-foreground">{item.subtitle}</p>
+            <div className="mt-2 flex items-center gap-3 text-sm text-muted-foreground tabular-nums">
+              <span>{item.year}</span>
+              {showFeatured && item.featured && (
+                <span className="inline-flex items-center gap-1.5 text-foreground">
+                  <span className="size-1.5 rounded-full bg-green-500" />
+                  New
+                </span>
+              )}
+            </div>
           </div>
         </div>
       </div>

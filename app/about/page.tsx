@@ -6,6 +6,7 @@ import Breadcrumb from "@/components/breadcrumb";
 import Footer from "@/components/footer";
 import AnimateOnScroll from "@/components/animate-on-scroll";
 import { Button } from "@/components/ui/button";
+import { textLink } from "@/lib/styles";
 
 export const metadata: Metadata = {
   title: "About",
@@ -25,7 +26,7 @@ export default function AboutPage() {
         <div className="flex-1 flex flex-col justify-center">
           <AnimateOnScroll loadOnMount={true}>
             <div className="space-y-6">
-              <h1 className="text-4xl font-bold">About</h1>
+              <h1 className="font-medium">About</h1>
 
               <div className="space-y-4 text-muted-foreground leading-relaxed">
                 <p>
@@ -34,7 +35,7 @@ export default function AboutPage() {
                     href="https://nextjs.org/"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-foreground hover:underline"
+                    className={textLink}
                   >
                     Next.js
                   </Link>{" "}
@@ -43,7 +44,7 @@ export default function AboutPage() {
                     href="https://tailwindcss.com/"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-foreground hover:underline"
+                    className={textLink}
                   >
                     Tailwind
                   </Link>
@@ -53,7 +54,7 @@ export default function AboutPage() {
                     href="https://rejiggle.framer.website/"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-foreground hover:underline"
+                    className={textLink}
                   >
                     Rejiggle
                   </Link>
@@ -62,7 +63,7 @@ export default function AboutPage() {
                     href="https://figma.com"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-foreground hover:underline"
+                    className={textLink}
                   >
                     Figma
                   </Link>
@@ -71,7 +72,7 @@ export default function AboutPage() {
                     href="https://rsms.me/inter/"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-foreground hover:underline"
+                    className={textLink}
                   >
                     Inter
                   </Link>{" "}
@@ -80,7 +81,7 @@ export default function AboutPage() {
                     href="https://rsms.me/"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-foreground hover:underline"
+                    className={textLink}
                   >
                     Rasmus Andersson
                   </Link>

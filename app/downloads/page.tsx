@@ -1,5 +1,4 @@
 import Link from "next/link";
-import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
 import { Metadata } from "next";
 import BottomNavigation from "@/components/bottom-navigation";
@@ -7,6 +6,7 @@ import Breadcrumb from "@/components/breadcrumb";
 import Footer from "@/components/footer";
 import AnimateOnScroll from "@/components/animate-on-scroll";
 import { Button } from "@/components/ui/button";
+import DownloadCard from "@/components/download-card";
 
 export const metadata: Metadata = {
   title: "Downloads",
@@ -23,101 +23,30 @@ export default function DownloadsPage() {
         </AnimateOnScroll>
 
         <AnimateOnScroll loadOnMount={true}>
-          <h1 className="text-4xl font-bold mb-8">Some things I've made</h1>
+          <h1 className="font-medium mb-8">Some things I&apos;ve made</h1>
         </AnimateOnScroll>
 
         {/* Downloads List */}
         <AnimateOnScroll loadOnMount={true}>
-          <div className="flex flex-col gap-4 mb-6">
-            <Link
+          <div className="flex flex-col gap-3 mb-6">
+            <DownloadCard
               href="https://willgreen.gumroad.com/l/garmin"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <div className="flex items-center gap-4 p-4 rounded-lg border hover:bg-muted/50 transition-colors cursor-pointer">
-                <div className="w-10 h-10 ios-app-icon overflow-hidden">
-                  <Image
-                    src="/garmin-icons.png"
-                    alt="Garmin Icons"
-                    width={40}
-                    height={40}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <div className="flex-1">
-                  <div className="flex items-center gap-2">
-                    <h4 className="font-medium">Garmin Icons</h4>
-                    <ArrowUpRight className="w-3 h-3 text-muted-foreground inline" />
-                  </div>
-                  <p className="text-sm text-muted-foreground">
-                    Alternative icons for the Garmin Connect app.
-                  </p>
-                </div>
-                <span className="text-xs bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200 px-2 py-1 rounded">
-                  Free
-                </span>
-              </div>
-            </Link>
-
-            <Link
+              image="/garmin-icons.png"
+              title="Garmin Icons"
+              description="Alternative icons for the Garmin Connect app."
+            />
+            <DownloadCard
               href="https://willgreen.gumroad.com/l/fotmob-icons"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <div className="flex items-center gap-4 p-4 rounded-lg border hover:bg-muted/50 transition-colors cursor-pointer">
-                <div className="w-10 h-10 ios-app-icon overflow-hidden">
-                  <Image
-                    src="/fotmob-icons.png"
-                    alt="FotMob Icons"
-                    width={40}
-                    height={40}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <div className="flex-1">
-                  <div className="flex items-center gap-2">
-                    <h4 className="font-medium">FotMob Icons</h4>
-                    <ArrowUpRight className="w-3 h-3 text-muted-foreground inline" />
-                  </div>
-                  <p className="text-sm text-muted-foreground">
-                    Alternative icons for the FotMob mobile app.
-                  </p>
-                </div>
-                <span className="text-xs bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200 px-2 py-1 rounded">
-                  Free
-                </span>
-              </div>
-            </Link>
-
-            <Link
+              image="/fotmob-icons.png"
+              title="FotMob Icons"
+              description="Alternative icons for the FotMob mobile app."
+            />
+            <DownloadCard
               href="https://willgreen.gumroad.com/l/voyager"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <div className="flex items-center gap-4 p-4 rounded-lg border hover:bg-muted/50 transition-colors cursor-pointer">
-                <div className="w-10 h-10 ios-app-icon overflow-hidden">
-                  <Image
-                    src="/voyager-icons.png"
-                    alt="Voyager Icons"
-                    width={40}
-                    height={40}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <div className="flex-1">
-                  <div className="flex items-center gap-2">
-                    <h4 className="font-medium">Voyager Icons</h4>
-                    <ArrowUpRight className="w-3 h-3 text-muted-foreground inline" />
-                  </div>
-                  <p className="text-sm text-muted-foreground">
-                    Alternative icons for the Lemmy client, Voyager.
-                  </p>
-                </div>
-                <span className="text-xs bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200 px-2 py-1 rounded">
-                  Free
-                </span>
-              </div>
-            </Link>
+              image="/voyager-icons.png"
+              title="Voyager Icons"
+              description="Alternative icons for the Lemmy client, Voyager."
+            />
           </div>
         </AnimateOnScroll>
 

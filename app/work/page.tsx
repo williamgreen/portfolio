@@ -25,8 +25,8 @@ export default async function WorkPage() {
 
         {/* Header */}
         <AnimateOnScroll loadOnMount={true}>
-          <div className="mb-12">
-            <h1 className="text-4xl font-bold">A few bits of my work</h1>
+          <div className="mb-8">
+            <h1 className="font-medium">A few bits of my work</h1>
           </div>
         </AnimateOnScroll>
 
