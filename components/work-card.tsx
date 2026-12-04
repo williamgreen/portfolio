@@ -13,7 +13,13 @@ function CardArrow({ external = false }: { external?: boolean }) {
   return (
     <Icon
       aria-hidden="true"
-      className="-ml-1 w-4 h-4 shrink-0 text-muted-foreground group-hover:text-foreground transition-colors duration-300"
+      className={cn(
+        "-ml-1 w-4 h-4 shrink-0 text-muted-foreground group-hover:text-foreground transition-[color,transform] duration-300",
+        // Nudges the way it points when the card is hovered, like the other arrows
+        external
+          ? "motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5"
+          : "motion-safe:group-hover:translate-x-0.5",
+      )}
     />
   )
 }
