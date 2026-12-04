@@ -100,9 +100,9 @@ export default async function HomePage() {
         <AnimateOnScroll loadOnMount={true}>
           <div className="flex gap-3 mb-12">
             <Link href="/contact">
-              {/* On hover the button takes on the lime of the avatar and the
-                  envelope opens; it presses in slightly when clicked */}
-              <Button className="group bg-foreground text-background hover:bg-[#c0fe13] hover:text-neutral-950 transition-[background-color,color,transform] duration-200 motion-safe:active:scale-[0.97]">
+              {/* Stays black on hover: it lifts off the page onto a soft
+                  shadow and the envelope opens, then presses in when clicked */}
+              <Button className="group bg-foreground text-background hover:bg-foreground hover:shadow-[0_8px_20px_-6px_rgba(0,0,0,0.45)] transition-[box-shadow,transform] duration-200 motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 motion-safe:active:scale-[0.97]">
                 <span className="relative mr-2 size-4" aria-hidden="true">
                   <Mail className="absolute inset-0 transition-opacity duration-200 group-hover:opacity-0" />
                   <MailOpen className="absolute inset-0 opacity-0 transition-opacity duration-200 group-hover:opacity-100" />
