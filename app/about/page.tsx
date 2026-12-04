@@ -25,7 +25,7 @@ export default function AboutPage() {
         <div className="flex-1 flex flex-col justify-center">
           <AnimateOnScroll loadOnMount={true}>
             <div className="space-y-6">
-              <h1 className="text-4xl font-bold">About</h1>
+              <h1 className="font-medium">About</h1>
 
               <div className="space-y-4 text-muted-foreground leading-relaxed">
                 <p>

@@ -35,7 +35,7 @@ export default function BottomNavigation() {
                   className="relative flex items-center justify-center w-10 h-10 rounded-full transition-all group text-muted-foreground hover:text-foreground hover:bg-muted/50"
                 >
                   <Icon className="w-5 h-5" />
-                  <div className="absolute bottom-full mb-2 px-2 py-1 bg-foreground text-background text-xs rounded-md opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">
+                  <div className="absolute bottom-full mb-2 px-2 py-1 bg-foreground text-background text-sm rounded-md opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">
                     {item.label}
                   </div>
                 </Link>
@@ -66,7 +66,7 @@ export default function BottomNavigation() {
                 }`}
               >
                 <Icon className="w-5 h-5" />
-                <div className="absolute bottom-full mb-2 px-2 py-1 bg-foreground text-background text-xs rounded-md opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">
+                <div className="absolute bottom-full mb-2 px-2 py-1 bg-foreground text-background text-sm rounded-md opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">
                   {item.label}
                 </div>
               </Link>
