@@ -5,12 +5,14 @@ import CoverVideo from "@/components/cover-video"
 import { cn } from "@/lib/utils"
 import type { WorkItem } from "@/lib/work"
 
-function ArrowButton({ external = false }: { external?: boolean }) {
+// A plain arrow right after the name, like the "X.com ↗" and "All →" links
+function CardArrow({ external = false }: { external?: boolean }) {
   const Icon = external ? ArrowUpRight : ArrowRight
   return (
-    <div className="w-6 h-6 shrink-0 rounded-full bg-muted/50 flex items-center justify-center group-hover:bg-muted transition-all duration-300">
-      <Icon className="w-3 h-3 text-foreground" />
-    </div>
+    <Icon
+      aria-hidden="true"
+      className="w-4 h-4 shrink-0 text-muted-foreground group-hover:text-foreground transition-colors duration-300"
+    />
   )
 }
 
@@ -82,9 +84,11 @@ export default function WorkCard({ item, className, showFeatured = false }: Work
         >
           <div className="text-foreground">
             <div className="flex items-center gap-2 mb-1">
-              <h3 className="font-medium">{item.company}</h3>
+              <h3 className="font-medium flex items-center gap-1">
+                {item.company}
+                <CardArrow external={external} />
+              </h3>
               {showFeatured && item.featured && <NewBadge />}
-              <ArrowButton external={external} />
             </div>
             <p className="text-muted-foreground mb-1">{item.subtitle}</p>
             <span className="text-sm text-muted-foreground">{item.year}</span>
