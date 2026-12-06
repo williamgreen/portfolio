@@ -115,6 +115,11 @@ export class DeckEngine {
     return this.spacing()
   }
 
+  // Nothing is moving and nobody is holding the deck
+  get resting() {
+    return this.raf === 0 && !this.dragging
+  }
+
   // The position that brings card i to the front by the shortest way round
   positionOf(i: number) {
     return Math.round(this.pos.to + wrap(i - this.pos.to, this.n))
@@ -156,13 +161,14 @@ export class DeckEngine {
 
   // Lets go with the finger's speed (cards per second): the deck carries on
   // the way it was thrown and comes to rest on the card nearest where that
-  // momentum would take it
+  // momentum would take it, looking a tenth of a second ahead. A throw adds a
+  // card or two at most: on a phone a card is only a hundred-odd pixels of
+  // travel, so an ordinary flick would otherwise skip most of the deck.
   release(velocity: number) {
     this.dragging = false
     const v = clamp(velocity, -40, 40)
-    const projected = this.pos.x + v * 0.2
-    const target = clamp(Math.round(projected), Math.round(this.pos.x) - (this.n - 1), Math.round(this.pos.x) + (this.n - 1))
-    this.goTo(target, v)
+    const reach = this.m.tableW < 640 ? 1.5 : 2.5
+    this.goTo(Math.round(this.pos.x + clamp(v * 0.1, -reach, reach)), v)
   }
 
   setLayout(layout: DeckLayout, { stagger = false } = {}) {
@@ -184,7 +190,10 @@ export class DeckEngine {
   }
 
   setHover(index: number | null) {
-    this.lift.forEach((s, i) => (s.to = i === index ? 1 : 0))
+    this.lift.forEach((s, i) => {
+      s.to = i === index ? 1 : 0
+      if (this.reduced) snap(s)
+    })
     this.kick()
   }
 

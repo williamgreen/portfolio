@@ -39,20 +39,25 @@ export default function AnimateOnScroll({
 }: AnimateOnScrollProps) {
   const [isVisible, setIsVisible] = useState(false);
   const [riseDelay, setRiseDelay] = useState(0);
-  // Once it has risen and unblurred, the wrapper lets go of its filter,
-  // transform and will-change. Left in place, blur(0) and will-change: filter
-  // make the browser draw everything inside through a filter, every frame
-  // anything in there moves.
+  // The wrapper lets go of its filter as soon as it has unblurred, and of its
+  // transform and will-change once it has risen. Left in place, blur(0) and
+  // will-change: filter make the browser draw everything inside through a
+  // filter, every frame anything in there moves.
+  const [isUnblurred, setIsUnblurred] = useState(false);
   const [isSettled, setIsSettled] = useState(false);
   const elementRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!isVisible) return;
-    const t = setTimeout(
+    const unblur = setTimeout(() => setIsUnblurred(true), duration + 50);
+    const settle = setTimeout(
       () => setIsSettled(true),
       Math.max(duration, riseDelay + riseDuration) + 50
     );
-    return () => clearTimeout(t);
+    return () => {
+      clearTimeout(unblur);
+      clearTimeout(settle);
+    };
   }, [isVisible, duration, riseDelay, riseDuration]);
 
   useEffect(() => {
@@ -96,21 +101,32 @@ export default function AnimateOnScroll({
       className={`[overflow-anchor:none] ${
         isSettled
           ? ""
-          : isVisible
-            ? "opacity-100 translate-y-0 blur-0"
-            : "opacity-0 translate-y-4 blur-[8px]"
+          : isUnblurred
+            ? "opacity-100 translate-y-0"
+            : isVisible
+              ? "opacity-100 translate-y-0 blur-0"
+              : "opacity-0 translate-y-4 blur-[8px]"
       } ${className}`}
       style={
         isSettled
           ? undefined
-          : {
-              transitionProperty: "opacity, filter, transform",
-              transitionDuration: `${duration}ms, ${duration}ms, ${riseDuration}ms`,
-              transitionTimingFunction:
-                "ease-out, ease-out, cubic-bezier(0.25, 1, 0.5, 1)",
-              transitionDelay: `0ms, 0ms, ${riseDelay}ms`,
-              willChange: "opacity, transform, filter",
-            }
+          : isUnblurred
+            ? {
+                // Still rising: only the transform is left to finish
+                transitionProperty: "transform",
+                transitionDuration: `${riseDuration}ms`,
+                transitionTimingFunction: "cubic-bezier(0.25, 1, 0.5, 1)",
+                transitionDelay: `${riseDelay}ms`,
+                willChange: "transform",
+              }
+            : {
+                transitionProperty: "opacity, filter, transform",
+                transitionDuration: `${duration}ms, ${duration}ms, ${riseDuration}ms`,
+                transitionTimingFunction:
+                  "ease-out, ease-out, cubic-bezier(0.25, 1, 0.5, 1)",
+                transitionDelay: `0ms, 0ms, ${riseDelay}ms`,
+                willChange: "opacity, transform, filter",
+              }
       }
     >
       {children}

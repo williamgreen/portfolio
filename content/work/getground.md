@@ -18,6 +18,7 @@ coverAlt: getground-thumbnail
 card: /images/work/getground-card.jpg
 cardLayout: full
 cardPoster: /images/work/getground-card-poster.jpg
+cardStillAt: 5.4  # seconds into the video where the card's still was taken
 cardVideo:
   - /images/work/getground-card.mp4
   - /images/work/getground-card.webm

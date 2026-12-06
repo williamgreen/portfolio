@@ -80,21 +80,30 @@ function drawFrom(ctx: CanvasRenderingContext2D, p: number[], from: number) {
 export function useDoodles(tableRef: RefObject<HTMLElement | null>, canvasRef: RefObject<HTMLCanvasElement | null>) {
   const strokes = useRef<Stroke[]>([])
   const current = useRef<Stroke | null>(null)
+  // The drawing as it was before the last rub-out, so undo can bring it back
+  const cleared = useRef<Stroke[] | null>(null)
   const [count, setCount] = useState(0)
+  const [canUndo, setCanUndo] = useState(false)
   const [ink, setInk] = useState<InkId>("ink")
   const inkRef = useRef(ink)
   inkRef.current = ink
+  // The pencil's colour is the table's text colour, looked up when a line
+  // starts or the whole drawing is redrawn rather than on every move
+  const pencil = useRef("#000")
+  const readPencil = useCallback(() => {
+    if (tableRef.current) pencil.current = getComputedStyle(tableRef.current).color
+  }, [tableRef])
 
   const style = useCallback(
     (ctx: CanvasRenderingContext2D, s: Stroke) => {
-      const color = INKS.find((i) => i.id === s.ink)?.color ?? getComputedStyle(tableRef.current!).color
+      const color = INKS.find((i) => i.id === s.ink)?.color ?? pencil.current
       ctx.strokeStyle = color
       ctx.fillStyle = color
       ctx.lineWidth = s.w
       ctx.lineCap = "round"
       ctx.lineJoin = "round"
     },
-    [tableRef],
+    [],
   )
 
   const redraw = useCallback(() => {
@@ -109,6 +118,7 @@ export function useDoodles(tableRef: RefObject<HTMLElement | null>, canvasRef: R
       canvas.width = Math.round(w * dpr)
       canvas.height = Math.round(h * dpr)
     }
+    readPencil()
     ctx.setTransform(1, 0, 0, 1, 0, 0)
     ctx.clearRect(0, 0, canvas.width, canvas.height)
     // Origin on the centre line, in CSS pixels
@@ -117,21 +127,23 @@ export function useDoodles(tableRef: RefObject<HTMLElement | null>, canvasRef: R
       style(ctx, s)
       drawFrom(ctx, s.p, 0)
     }
-  }, [canvasRef, tableRef, style])
+  }, [canvasRef, tableRef, style, readPencil])
 
   useEffect(() => {
     const table = tableRef.current
     if (!table) return
     strokes.current = load()
     setCount(strokes.current.length)
+    setCanUndo(strokes.current.length > 0)
     const ro = new ResizeObserver(() => redraw())
     ro.observe(table)
-    // Dark mode changes the pencil's colour
-    const mq = window.matchMedia("(prefers-color-scheme: dark)")
-    mq.addEventListener("change", redraw)
+    // Switching between light and dark (a class on <html>) changes the
+    // pencil's colour
+    const mo = new MutationObserver(() => redraw())
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] })
     return () => {
       ro.disconnect()
-      mq.removeEventListener("change", redraw)
+      mo.disconnect()
     }
   }, [tableRef, redraw])
 
@@ -147,6 +159,7 @@ export function useDoodles(tableRef: RefObject<HTMLElement | null>, canvasRef: R
     (e: PointerEvent) => {
       const ctx = canvasRef.current?.getContext("2d")
       if (!ctx) return
+      readPencil()
       const [x, y] = local(e)
       const w = inkRef.current === "yellow" ? 7 : e.pointerType === "pen" ? 1.5 + e.pressure * 3 : 3
       const s: Stroke = { ink: inkRef.current, w, p: [x, y] }
@@ -155,7 +168,7 @@ export function useDoodles(tableRef: RefObject<HTMLElement | null>, canvasRef: R
       style(ctx, s)
       drawFrom(ctx, s.p, 0)
     },
-    [canvasRef, local, style],
+    [canvasRef, local, style, readPencil],
   )
 
   const extend = useCallback(
@@ -185,15 +198,32 @@ export function useDoodles(tableRef: RefObject<HTMLElement | null>, canvasRef: R
     current.current = null
     save(strokes.current)
     setCount(strokes.current.length)
+    setCanUndo(true)
   }, [])
 
   const clear = useCallback(() => {
+    if (strokes.current.length) cleared.current = strokes.current
     strokes.current = []
     current.current = null
     save([])
     setCount(0)
+    setCanUndo(cleared.current !== null)
     redraw()
   }, [redraw])
 
-  return { begin, extend, end, clear, count, ink, setInk }
+  // Takes back the last line, or once they're all gone, the last rub-out
+  const undo = useCallback(() => {
+    if (current.current) return
+    if (strokes.current.length) strokes.current = strokes.current.slice(0, -1)
+    else if (cleared.current) {
+      strokes.current = cleared.current
+      cleared.current = null
+    } else return
+    save(strokes.current)
+    setCount(strokes.current.length)
+    setCanUndo(strokes.current.length > 0 || cleared.current !== null)
+    redraw()
+  }, [redraw])
+
+  return { begin, extend, end, clear, undo, canUndo, count, ink, setInk }
 }
