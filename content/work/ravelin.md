@@ -14,6 +14,11 @@ coverVideo:
   - /images/work/ravelin-cover.mp4
   - /images/work/ravelin-cover.webm
 coverAlt: ravelin-thumbnail
+card: /images/work/ravelin-card.jpg
+cardPoster: /images/work/ravelin-card-poster.jpg
+cardVideo:
+  - /images/work/ravelin-card.mp4
+  - /images/work/ravelin-card.webm
 ---
 
 Sorry, I haven't gotten around to writing about my work here just yet…
