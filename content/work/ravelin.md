@@ -1,4 +1,6 @@
 ---
+kind: case-study
+deck: 3
 title: Ravelin
 subtitle: Fraud detection and prevention.
 company: Ravelin
@@ -15,6 +17,7 @@ coverVideo:
   - /images/work/ravelin-cover.webm
 coverAlt: ravelin-thumbnail
 card: /images/work/ravelin-card.jpg
+cardLayout: full
 cardPoster: /images/work/ravelin-card-poster.jpg
 cardVideo:
   - /images/work/ravelin-card.mp4

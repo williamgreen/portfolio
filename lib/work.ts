@@ -11,12 +11,22 @@ export interface WorkCoverImage {
   height: number
 }
 
+// What sort of thing it is, which decides what its card leads to: an app
+// links out to its site, a case study to its page here, and an icon pack to
+// its (free) download
+export type WorkKind = "app" | "case-study" | "icons"
+
 export interface WorkItem {
   slug: string
+  kind: WorkKind
   title: string
   subtitle: string
   company: string
   year: string
+  // Place in the homepage deck (lowest first); items without one go last
+  deck?: number
+  // Shown on downloads, e.g. "Free"
+  price?: string
   websiteLink?: string
   externalLink?: string
   featured?: boolean
@@ -26,24 +36,33 @@ export interface WorkItem {
   coverVideo?: string[]
   coverPoster?: string
   coverBleed?: boolean
-  // The portrait card used by the homepage stack (see scripts/make-work-cards.py)
+  // The portrait card used by the homepage deck (see scripts/make-work-art.py)
   card?: WorkCardArt
   body: string
 }
 
 export interface WorkCardArt {
-  // Finished still, shown in the stack
+  // How the art sits on the card's plain background: "phone" is a bare
+  // screen that runs off the bottom, "full" fills the whole card (art made at
+  // 4:5 with the background in it), "icon" is an app icon in the middle
+  layout: "phone" | "full" | "icon"
+  // Finished still
   image: string
   // First frame of the video, shown until it plays
   poster?: string
   video?: string[]
+  // More screens that take turns after the still while the card is open
+  screens?: string[]
 }
 
 type WorkFrontmatter = {
+  kind?: WorkKind
   title: string
   subtitle?: string
   company: string
-  year: string | number
+  year?: string | number
+  deck?: number
+  price?: string
   website?: string
   link?: string
   featured?: boolean
@@ -55,8 +74,10 @@ type WorkFrontmatter = {
   coverBleed?: boolean
   coverAlt?: string
   card?: string
+  cardLayout?: WorkCardArt["layout"]
   cardPoster?: string
   cardVideo?: string | string[]
+  cardScreens?: string[]
 }
 
 function getPngSize(filePath: string): { width: number; height: number } {
@@ -96,10 +117,13 @@ function parseWorkFile(filename: string): WorkItem {
 
   return {
     slug,
+    kind: frontmatter.kind ?? (frontmatter.link ? "app" : "case-study"),
     title: frontmatter.title,
     subtitle: frontmatter.subtitle || "",
     company: frontmatter.company,
-    year: String(frontmatter.year),
+    year: frontmatter.year === undefined ? "" : String(frontmatter.year),
+    deck: typeof frontmatter.deck === "number" ? frontmatter.deck : undefined,
+    price: frontmatter.price,
     websiteLink: frontmatter.website,
     externalLink: frontmatter.link,
     featured: Boolean(frontmatter.featured),
@@ -111,9 +135,11 @@ function parseWorkFile(filename: string): WorkItem {
     coverBleed: Boolean(frontmatter.coverBleed),
     card: frontmatter.card
       ? {
+          layout: frontmatter.cardLayout ?? "full",
           image: frontmatter.card,
           poster: frontmatter.cardPoster,
           video: frontmatter.cardVideo ? [frontmatter.cardVideo].flat() : undefined,
+          screens: frontmatter.cardScreens,
         }
       : undefined,
     body: content.trim(),
@@ -138,6 +164,16 @@ export async function getWorkItems(): Promise<WorkItem[]> {
 
   const files = fs.readdirSync(WORK_DIR).filter((file) => file.endsWith(".md"))
   return sortWorkItems(files.map(parseWorkFile))
+}
+
+// Everything with a card, in the order the homepage deck deals it
+export async function getDeckItems(): Promise<WorkItem[]> {
+  const items = (await getWorkItems()).filter((item) => item.card)
+  return items.sort((a, b) => (a.deck ?? Number.MAX_SAFE_INTEGER) - (b.deck ?? Number.MAX_SAFE_INTEGER))
+}
+
+export async function getCaseStudies(): Promise<WorkItem[]> {
+  return (await getWorkItems()).filter((item) => item.kind === "case-study")
 }
 
 export async function getWorkItem(slug: string): Promise<WorkItem | null> {

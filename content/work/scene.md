@@ -1,4 +1,6 @@
 ---
+kind: app
+deck: 4
 title: Scene
 subtitle: Letterboxd for gigs.
 company: Scene
@@ -11,9 +13,9 @@ coverVideo:
   - /images/work/scene-cover.mp4
   - /images/work/scene-cover.webm
 coverAlt: Scene
-card: /images/work/scene-card.jpg
-cardPoster: /images/work/scene-card-poster.jpg
-cardVideo:
-  - /images/work/scene-card.mp4
-  - /images/work/scene-card.webm
+card: /images/work/scene-home.png
+cardLayout: phone
+cardScreens:
+  - /images/work/scene-profile.png
+  - /images/work/scene-add-gig.png
 ---
