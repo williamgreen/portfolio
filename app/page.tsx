@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import BottomNavigation from "@/components/bottom-navigation";
 import Footer from "@/components/footer";
 import AnimateOnScroll from "@/components/animate-on-scroll";
-import WorkCard from "@/components/work-card";
+import WorkStack from "@/components/work-stack";
 import DownloadCard from "@/components/download-card";
 import { getWorkItems } from "@/lib/work";
 import GithubContributions from "@/components/github-contributions";
@@ -184,10 +184,8 @@ export default async function HomePage() {
               </Link>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-6">
-              {workItems.slice(0, 4).map((item) => (
-                <WorkCard key={item.slug} item={item} showFeatured />
-              ))}
+            <div className="mb-6">
+              <WorkStack items={workItems.map(({ body: _body, ...item }) => item)} />
             </div>
 
             <Link
