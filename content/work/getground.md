@@ -13,6 +13,11 @@ coverVideo:
   - /images/work/getground-cover.mp4
   - /images/work/getground-cover.webm
 coverAlt: getground-thumbnail
+card: /images/work/getground-card.jpg
+cardPoster: /images/work/getground-card-poster.jpg
+cardVideo:
+  - /images/work/getground-card.mp4
+  - /images/work/getground-card.webm
 ---
 
 Sorry, I haven't gotten around to writing about my work here just yet…

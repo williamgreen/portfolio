@@ -5,13 +5,12 @@ import { createPortal } from "react-dom"
 import Image from "next/image"
 import Link from "next/link"
 import { ArrowLeft, ArrowRight, ArrowUpRight, X } from "lucide-react"
-import CoverVideo from "@/components/cover-video"
 import { cn } from "@/lib/utils"
 import type { WorkItem } from "@/lib/work"
 
 export type StackItem = Omit<WorkItem, "body">
 
-// Where each card behind the top one rests, like prints dropped on a desk.
+// Where each card under the top one rests, like prints dropped on a desk.
 // x/y in px, r in degrees. Cards deeper than this list reuse the last spot.
 const FAN = [
   { x: 0, y: 0, r: -1.5 },
@@ -21,10 +20,14 @@ const FAN = [
 ]
 const AUTO_MS = 3600
 const FLY_MS = 380
+// How long a slide takes to arrive before its video starts
+const SETTLE_MS = 450
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)"
 
 const dotGrid =
   "bg-neutral-50 dark:bg-neutral-900 [background-image:radial-gradient(circle_at_1px_1px,rgb(0_0_0/0.14)_1px,transparent_0)] dark:[background-image:radial-gradient(circle_at_1px_1px,rgb(255_255_255/0.12)_1px,transparent_0)] [background-size:16px_16px]"
+
+const cardShape = "relative overflow-hidden rounded-2xl bg-white ring-1 ring-black/5"
 
 function usePrefersReducedMotion() {
   const [reduced, setReduced] = useState(false)
@@ -38,44 +41,25 @@ function usePrefersReducedMotion() {
   return reduced
 }
 
-function Cover({ item, className }: { item: StackItem; className?: string }) {
-  if (!item.coverImage && !item.coverVideo) return null
+// The card's finished still. Projects without a card fall back to their
+// square cover, sat at the bottom of a white card.
+function CardStill({ item, sizes, src }: { item: StackItem; sizes: string; src?: string }) {
+  const image = src ?? item.card?.image
+  if (image) {
+    return <Image src={image} alt="" fill sizes={sizes} draggable={false} className="object-cover" />
+  }
+  if (!item.coverImage) return null
   return (
-    <div
-      className={cn(
-        "absolute bottom-0 w-4/5 h-4/5",
-        item.coverBleed ? "right-0" : "inset-x-0 mx-auto",
-        className,
-      )}
-    >
-      {item.coverVideo ? (
-        <CoverVideo
-          sources={item.coverVideo}
-          poster={item.coverPoster ?? item.coverImage?.src}
-          still={item.coverImage?.src}
-          label={item.coverImage?.alt || item.title}
-        />
-      ) : (
-        item.coverImage && (
-          <Image
-            src={item.coverImage.src}
-            alt={item.coverImage.alt || item.title}
-            fill
-            draggable={false}
-            sizes="(max-width: 640px) 80vw, 420px"
-            className="object-contain object-bottom-right"
-          />
-        )
-      )}
+    <div className="absolute inset-x-0 bottom-0 aspect-square">
+      <Image
+        src={item.coverImage.src}
+        alt=""
+        fill
+        sizes={sizes}
+        draggable={false}
+        className="object-contain object-bottom"
+      />
     </div>
-  )
-}
-
-function NewBadge() {
-  return (
-    <span className="text-xs bg-blue-500 text-white px-2 py-1 rounded-full font-medium shadow-sm">
-      New
-    </span>
   )
 }
 
@@ -183,7 +167,7 @@ export default function WorkStack({ items }: { items: StackItem[] }) {
           <span className="sm:hidden">Swipe to shuffle · Tap to open</span>
         </div>
 
-        <div className="relative h-[400px] sm:h-[440px] flex items-center justify-center">
+        <div className="relative h-[440px] sm:h-[480px] flex items-center justify-center">
           <button
             type="button"
             aria-label={`Browse ${items.length} projects, starting with ${items[top]?.company}`}
@@ -197,69 +181,38 @@ export default function WorkStack({ items }: { items: StackItem[] }) {
             }}
             onMouseEnter={() => setHovered(true)}
             onMouseLeave={() => setHovered(false)}
-            className="relative w-[min(72vw,300px)] aspect-square touch-pan-y select-none cursor-grab active:cursor-grabbing rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-neutral-50"
+            className="relative mt-4 w-[min(64vw,288px)] aspect-[4/5] touch-pan-y select-none cursor-grab active:cursor-grabbing rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-neutral-50"
           >
             {items.map((item, i) => {
               const depth = order.indexOf(i)
               const isTop = depth === 0
               const isLeaving = leaving?.index === i
               const spot = FAN[Math.min(depth, FAN.length - 1)]
-              let transform = `translate(${spot.x * spread}px, ${spot.y * spread}px) rotate(${spot.r * spread}deg) scale(${1 - depth * 0.035})`
+              let transform = `translate3d(${spot.x * spread}px, ${spot.y * spread}px, 0) rotate(${spot.r * spread}deg) scale(${1 - depth * 0.035})`
               if (isLeaving) {
-                transform = `translate(${leaving.dir * 115}%, -24px) rotate(${leaving.dir * 16}deg)`
+                transform = `translate3d(${leaving.dir * 115}%, -24px, 0) rotate(${leaving.dir * 16}deg)`
               } else if (isTop && drag) {
-                transform = `translate(${drag.x}px, ${drag.y}px) rotate(${spot.r + drag.x * 0.06}deg)`
+                transform = `translate3d(${drag.x}px, ${drag.y}px, 0) rotate(${spot.r + drag.x * 0.06}deg)`
               }
               return (
+                // Only transform changes here, and each card keeps its own
+                // layer, so moving them never repaints the images or shadows
                 <div
                   key={item.slug}
-                  aria-hidden={!isTop}
-                  className="absolute inset-0"
+                  className={cn(
+                    cardShape,
+                    "absolute inset-0 will-change-transform shadow-[0_10px_30px_-12px_rgb(0_0_0/0.3)]",
+                  )}
                   style={{
                     zIndex: isLeaving ? items.length + 1 : items.length - depth,
                     transform,
-                    transition:
-                      isTop && drag
-                        ? "none"
-                        : `transform ${isLeaving ? FLY_MS : 650}ms ${EASE}, box-shadow 300ms`,
+                    transition: isTop && drag ? "none" : `transform ${isLeaving ? FLY_MS : 650}ms ${EASE}`,
                   }}
                 >
-                  <div
-                    className={cn(
-                      "relative h-full overflow-hidden rounded-2xl bg-white border border-border text-left transition-shadow duration-300",
-                      isTop ? "shadow-[0_12px_32px_-12px_rgb(0_0_0/0.25)]" : "shadow-[0_4px_14px_-6px_rgb(0_0_0/0.18)]",
-                    )}
-                  >
-                    {/* Only the top two get live covers: the rest are hidden anyway */}
-                    {depth < 2 || isLeaving ? <Cover item={item} /> : null}
-                    {/* Words on the cards underneath would peek out as stray letters */}
-                    <div
-                      className={cn(
-                        "relative z-10 p-4 transition-opacity duration-300",
-                        isTop || isLeaving ? "opacity-100" : "opacity-0",
-                      )}
-                    >
-                      <div className="flex items-center gap-2 mb-1">
-                        <h3 className="font-medium text-neutral-950">{item.company}</h3>
-                        {item.featured && <NewBadge />}
-                      </div>
-                      <p className="text-sm text-neutral-500">{item.subtitle}</p>
-                    </div>
-                  </div>
+                  <CardStill item={item} sizes="(max-width: 640px) 64vw, 288px" />
                 </div>
               )
             })}
-          </button>
-
-          {/* A frosted "View work" pill, after ch.sh */}
-          <button
-            type="button"
-            onClick={() => setViewerIndex(top)}
-            tabIndex={-1}
-            aria-hidden
-            className="absolute bottom-5 left-1/2 -translate-x-1/2 z-20 rounded-full bg-white/70 dark:bg-neutral-800/70 backdrop-blur-md border border-black/5 shadow-sm px-4 py-1.5 text-sm text-foreground hover:bg-white transition-colors"
-          >
-            View work
           </button>
         </div>
       </div>
@@ -288,13 +241,15 @@ function WorkViewer({
   const [shown, setShown] = useState(false)
   const [dragX, setDragX] = useState<number | null>(null)
   const pointer = useRef<{ id: number; x: number; y: number; t: number; axis: "x" | "y" | null } | null>(null)
+  const swiped = useRef(false)
   const sheetRef = useRef<HTMLDivElement>(null)
   const trackRef = useRef<HTMLDivElement>(null)
+  const reducedMotion = usePrefersReducedMotion()
 
   const close = useCallback(() => {
     setShown(false)
-    window.setTimeout(onClose, 420)
-  }, [onClose])
+    window.setTimeout(onClose, reducedMotion ? 0 : 420)
+  }, [onClose, reducedMotion])
 
   const go = useCallback(
     (to: number) => setIndex(Math.max(0, Math.min(items.length - 1, to))),
@@ -326,6 +281,7 @@ function WorkViewer({
 
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.pointerType === "mouse" && e.button !== 0) return
+    swiped.current = false
     pointer.current = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), axis: null }
   }
   const onPointerMove = (e: React.PointerEvent) => {
@@ -346,28 +302,28 @@ function WorkViewer({
     const p = pointer.current
     pointer.current = null
     if (!p || p.id !== e.pointerId || p.axis !== "x") return
+    swiped.current = true
     const dx = e.clientX - p.x
     const width = trackRef.current?.offsetWidth ?? 1
     const velocity = Math.abs(dx) / Math.max(1, performance.now() - p.t)
     setDragX(null)
     if (Math.abs(dx) > width * 0.2 || velocity > 0.5) go(index - Math.sign(dx))
   }
-  // A swipe shouldn't also follow the link it started on
+  // A swipe that ends on a link shouldn't also follow it
   const onClickCapture = (e: React.MouseEvent) => {
-    if (dragX !== null) e.preventDefault()
+    if (swiped.current) {
+      swiped.current = false
+      e.preventDefault()
+      e.stopPropagation()
+    }
   }
 
   return createPortal(
-    <div
-      className="fixed inset-0 z-[60]"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Work"
-    >
+    <div className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label="Work">
       <div
         onClick={close}
         className={cn(
-          "absolute inset-0 bg-black/25 backdrop-blur-[2px] transition-opacity duration-500",
+          "absolute inset-0 bg-black/30 transition-opacity duration-500 motion-reduce:duration-0",
           shown ? "opacity-100" : "opacity-0",
         )}
       />
@@ -375,7 +331,7 @@ function WorkViewer({
         ref={sheetRef}
         tabIndex={-1}
         className={cn(
-          "outline-none absolute inset-x-0 bottom-0 top-6 sm:top-12 flex flex-col rounded-t-3xl overflow-hidden border-t border-border bg-background shadow-2xl",
+          "outline-none absolute inset-x-0 bottom-0 top-6 sm:top-12 flex flex-col rounded-t-3xl overflow-hidden bg-background shadow-2xl will-change-transform",
           "transition-transform duration-500 motion-reduce:duration-0",
           shown ? "translate-y-0" : "translate-y-full",
         )}
@@ -415,14 +371,20 @@ function WorkViewer({
           onClickCapture={onClickCapture}
         >
           <div
-            className="flex h-full"
+            className="flex h-full will-change-transform"
             style={{
-              transform: `translateX(calc(${-index * 100}% + ${dragX ?? 0}px))`,
+              transform: `translate3d(calc(${-index * 100}% + ${dragX ?? 0}px), 0, 0)`,
               transition: dragX !== null ? "none" : `transform 600ms ${EASE}`,
             }}
           >
             {items.map((item, i) => (
-              <Slide key={item.slug} item={item} active={i === index && shown} offset={i - index} />
+              <Slide
+                key={item.slug}
+                item={item}
+                active={i === index && shown}
+                offset={i - index}
+                reducedMotion={reducedMotion}
+              />
             ))}
           </div>
         </div>
@@ -435,11 +397,11 @@ function WorkViewer({
               onClick={() => go(index - 1)}
               disabled={index === 0}
               aria-label="Previous project"
-              className="p-2 -ml-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-30 disabled:pointer-events-none transition"
+              className="p-2 -ml-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-30 disabled:pointer-events-none transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center">
               {items.map((item, i) => (
                 <button
                   key={item.slug}
@@ -447,12 +409,13 @@ function WorkViewer({
                   onClick={() => go(i)}
                   aria-label={`Show ${item.company}`}
                   aria-current={i === index}
-                  className="p-1"
+                  className="p-1.5"
                 >
+                  {/* Opacity and scale only: animating width would redo layout every frame */}
                   <span
                     className={cn(
-                      "block h-1.5 rounded-full transition-all duration-500",
-                      i === index ? "w-5 bg-foreground" : "w-1.5 bg-foreground/20",
+                      "block w-1.5 h-1.5 rounded-full bg-foreground transition-[opacity,transform] duration-300",
+                      i === index ? "opacity-100 scale-125" : "opacity-20",
                     )}
                   />
                 </button>
@@ -463,7 +426,7 @@ function WorkViewer({
               onClick={() => go(index + 1)}
               disabled={index === items.length - 1}
               aria-label="Next project"
-              className="p-2 -mr-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-30 disabled:pointer-events-none transition"
+              className="p-2 -mr-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-30 disabled:pointer-events-none transition-colors"
             >
               <ArrowRight className="w-4 h-4" />
             </button>
@@ -475,24 +438,78 @@ function WorkViewer({
   )
 }
 
+// The current slide's video. It only exists while its slide is the current
+// one and has arrived, so one video decodes at a time, and it fades in over
+// the poster once it is actually playing.
+function CardVideo({ sources, label }: { sources: string[]; label: string }) {
+  const [playing, setPlaying] = useState(false)
+  return (
+    <video
+      aria-label={label}
+      muted
+      loop
+      autoPlay
+      playsInline
+      preload="auto"
+      onPlaying={() => setPlaying(true)}
+      className={cn(
+        "absolute inset-0 h-full w-full object-cover transition-opacity duration-200",
+        playing ? "opacity-100" : "opacity-0",
+      )}
+    >
+      {sources.map((src) => (
+        <source key={src} src={src} type={src.endsWith(".webm") ? "video/webm" : "video/mp4"} />
+      ))}
+    </video>
+  )
+}
+
 // Each slide builds itself when it becomes the current one: the card drops
-// onto the table, the artwork rises into it, then the words follow.
-function Slide({ item, active, offset }: { item: StackItem; active: boolean; offset: number }) {
+// onto the table, then the words follow, then its video starts.
+function Slide({
+  item,
+  active,
+  offset,
+  reducedMotion,
+}: {
+  item: StackItem
+  active: boolean
+  offset: number
+  reducedMotion: boolean
+}) {
   const external = Boolean(item.externalLink)
   const href = item.externalLink ?? `/work/${item.slug}`
   const linkProps = external ? { target: "_blank", rel: "noopener noreferrer" } : {}
 
+  const [settled, setSettled] = useState(false)
+  useEffect(() => {
+    if (!active) {
+      setSettled(false)
+      return
+    }
+    const t = window.setTimeout(() => setSettled(true), SETTLE_MS)
+    return () => window.clearTimeout(t)
+  }, [active])
+
+  const video = !reducedMotion && item.card?.video
+  // With a video to come, show its first frame so it starts without a jump
+  const stillSrc = video ? (item.card?.poster ?? item.card?.image) : item.card?.image
+
+  // Opacity and transform only, so this stays on the compositor
   const reveal = (delay: number) => ({
     className: cn(
-      "transition-[opacity,transform,filter] duration-700 motion-reduce:transition-none",
-      active ? "opacity-100 translate-y-0 blur-0" : "opacity-0 translate-y-3 blur-[6px]",
+      "transition-[opacity,transform] duration-700 motion-reduce:transition-none",
+      active ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3",
     ),
     style: { transitionDelay: active ? `${delay}ms` : "0ms", transitionTimingFunction: EASE },
   })
 
+  // Off-screen slides only need rendering when they're next door
+  const near = Math.abs(offset) <= 1
+
   return (
     <div
-      className="w-full shrink-0 h-full flex flex-col items-center justify-center gap-6 px-6 py-6"
+      className="w-full shrink-0 h-full flex flex-col items-center justify-center gap-5 px-6 py-6"
       aria-hidden={offset !== 0}
       inert={offset !== 0 ? true : undefined}
     >
@@ -500,37 +517,35 @@ function Slide({ item, active, offset }: { item: StackItem; active: boolean; off
         href={href}
         {...linkProps}
         draggable={false}
-        className="block w-[min(100%,420px,48dvh)] aspect-square rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        aria-label={`${item.company}: ${item.subtitle}`}
+        className="block w-[min(100%,380px,40dvh)] aspect-[4/5] rounded-2xl will-change-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         style={{
-          transform: active
-            ? "rotate(0deg) scale(1)"
-            : `rotate(${offset < 0 ? -5 : 5}deg) scale(0.88)`,
+          transform: active ? "rotate(0deg) scale(1)" : `rotate(${offset < 0 ? -5 : 5}deg) scale(0.88)`,
           opacity: active ? 1 : 0.5,
           transition: `transform 800ms ${EASE}, opacity 500ms ease-out`,
         }}
       >
-        <div className="relative h-full overflow-hidden rounded-2xl bg-white border border-border shadow-[0_20px_50px_-20px_rgb(0_0_0/0.3)]">
-          <Cover
-            item={item}
-            className={cn(
-              "transition-[opacity,transform] duration-1000 motion-reduce:transition-none",
-              active ? "opacity-100 translate-y-0" : "opacity-0 translate-y-10",
-            )}
-          />
+        <div className={cn(cardShape, "h-full shadow-[0_20px_50px_-20px_rgb(0_0_0/0.35)]")}>
+          {near && <CardStill item={item} src={stillSrc} sizes="(max-width: 640px) 90vw, 380px" />}
+          {video && active && settled && <CardVideo sources={video} label={item.coverImage?.alt || item.title} />}
         </div>
       </Link>
 
-      <div className="w-[min(100%,420px)] text-left">
-        <div {...reveal(150)}>
+      <div className="w-[min(100%,380px)] text-left">
+        <div {...reveal(120)}>
           <div className="flex items-center gap-2">
             <h2 className="text-lg font-medium">{item.company}</h2>
-            {item.featured && <NewBadge />}
+            {item.featured && (
+              <span className="text-xs bg-blue-500 text-white px-2 py-1 rounded-full font-medium shadow-sm">
+                New
+              </span>
+            )}
           </div>
         </div>
-        <div {...reveal(220)}>
+        <div {...reveal(180)}>
           <p className="text-muted-foreground">{item.subtitle}</p>
         </div>
-        <div {...reveal(290)}>
+        <div {...reveal(240)}>
           <div className="mt-4 flex items-center justify-between">
             <span className="text-sm text-muted-foreground tabular-nums">{item.year}</span>
             <Link

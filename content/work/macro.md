@@ -12,4 +12,9 @@ coverVideo:
   - /images/work/macro-cover.mp4
   - /images/work/macro-cover.webm
 coverAlt: Macro
+card: /images/work/macro-card.jpg
+cardPoster: /images/work/macro-card-poster.jpg
+cardVideo:
+  - /images/work/macro-card.mp4
+  - /images/work/macro-card.webm
 ---

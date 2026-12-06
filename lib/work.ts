@@ -26,7 +26,17 @@ export interface WorkItem {
   coverVideo?: string[]
   coverPoster?: string
   coverBleed?: boolean
+  // The portrait card used by the homepage stack (see scripts/make-work-cards.py)
+  card?: WorkCardArt
   body: string
+}
+
+export interface WorkCardArt {
+  // Finished still, shown in the stack
+  image: string
+  // First frame of the video, shown until it plays
+  poster?: string
+  video?: string[]
 }
 
 type WorkFrontmatter = {
@@ -44,6 +54,9 @@ type WorkFrontmatter = {
   coverPoster?: string
   coverBleed?: boolean
   coverAlt?: string
+  card?: string
+  cardPoster?: string
+  cardVideo?: string | string[]
 }
 
 function getPngSize(filePath: string): { width: number; height: number } {
@@ -96,6 +109,13 @@ function parseWorkFile(filename: string): WorkItem {
     coverVideo: frontmatter.coverVideo ? [frontmatter.coverVideo].flat() : undefined,
     coverPoster: frontmatter.coverPoster,
     coverBleed: Boolean(frontmatter.coverBleed),
+    card: frontmatter.card
+      ? {
+          image: frontmatter.card,
+          poster: frontmatter.cardPoster,
+          video: frontmatter.cardVideo ? [frontmatter.cardVideo].flat() : undefined,
+        }
+      : undefined,
     body: content.trim(),
   }
 }
