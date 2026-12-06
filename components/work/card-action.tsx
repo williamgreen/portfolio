@@ -26,8 +26,10 @@ export function kindLabel(item: CardItem) {
   return "Case study"
 }
 
-// The button under a card: dark for downloads, so a free download is the
-// first thing you see, and quieter for the rest
+// The button for a piece of work: green for the free downloads, so they stand
+// out as free, and black for the rest. Near-black text on the green, which
+// reads far better than white would. It never wraps or shrinks: the words
+// beside it give way instead.
 export function CardActionLink({
   item,
   className,
@@ -48,9 +50,9 @@ export function CardActionLink({
       draggable={draggable}
       {...(external && { target: "_blank", rel: "noopener noreferrer" })}
       className={cn(
-        "group inline-flex shrink-0 items-center gap-1 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors",
+        "group inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors",
         download
-          ? "bg-[#34C759] text-white hover:bg-[#2DB04F]"
+          ? "bg-[#34C759] text-neutral-950 hover:bg-[#2DB04F]"
           : "bg-foreground text-background hover:bg-neutral-700 dark:hover:bg-neutral-300",
         className,
       )}

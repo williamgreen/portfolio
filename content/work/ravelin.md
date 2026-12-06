@@ -19,6 +19,7 @@ coverAlt: ravelin-thumbnail
 card: /images/work/ravelin-card.jpg
 cardLayout: full
 cardPoster: /images/work/ravelin-card-poster.jpg
+cardStillAt: 5.4  # seconds into the video where the card's still was taken
 cardVideo:
   - /images/work/ravelin-card.mp4
   - /images/work/ravelin-card.webm

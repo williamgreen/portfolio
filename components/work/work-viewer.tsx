@@ -29,6 +29,12 @@ export default function WorkViewer({
   const [dragX, setDragX] = useState<number | null>(null)
   const pointer = useRef<{ id: number; x: number; y: number; t: number; axis: "x" | "y" | null } | null>(null)
   const swiped = useRef(false)
+  // When the sheet started to open, and whether a press began on the
+  // backdrop: a click on the backdrop closes the sheet only if both are true,
+  // so the second click of a double-click on a card doesn't shut what the
+  // first one opened
+  const openedAt = useRef(0)
+  const pressedBackdrop = useRef(false)
   const dialogRef = useRef<HTMLDivElement>(null)
   const sheetRef = useRef<HTMLDivElement>(null)
   const trackRef = useRef<HTMLDivElement>(null)
@@ -47,6 +53,7 @@ export default function WorkViewer({
     const opener = document.activeElement as HTMLElement | null
     // Two frames before it starts to move, so the browser has drawn the sheet
     // by then rather than drawing it in the first frames of the animation
+    openedAt.current = performance.now()
     let raf = requestAnimationFrame(() => {
       raf = requestAnimationFrame(() => setShown(true))
     })
@@ -107,9 +114,10 @@ export default function WorkViewer({
     setDragX(null)
     if (Math.abs(dx) > width * 0.2 || velocity > 0.5) go(index - Math.sign(dx))
   }
-  // A swipe that ends on a link shouldn't also follow it
+  // A swipe that ends on a link shouldn't also follow it. Clicks from the
+  // keyboard (no detail) always go through.
   const onClickCapture = (e: React.MouseEvent) => {
-    if (swiped.current) {
+    if (swiped.current && e.detail !== 0) {
       swiped.current = false
       e.preventDefault()
       e.stopPropagation()
@@ -119,7 +127,11 @@ export default function WorkViewer({
   return createPortal(
     <div ref={dialogRef} className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label="Work">
       <div
-        onClick={close}
+        onPointerDown={() => (pressedBackdrop.current = true)}
+        onClick={() => {
+          if (pressedBackdrop.current && performance.now() - openedAt.current > 500) close()
+          pressedBackdrop.current = false
+        }}
         className={cn(
           "absolute inset-0 bg-black/30 transition-opacity duration-500 motion-reduce:duration-0",
           shown ? "opacity-100" : "opacity-0",
@@ -129,7 +141,7 @@ export default function WorkViewer({
         ref={sheetRef}
         tabIndex={-1}
         className={cn(
-          "absolute inset-x-0 bottom-0 top-6 flex flex-col overflow-hidden rounded-t-3xl bg-background shadow-2xl outline-none will-change-transform sm:top-12",
+          "absolute inset-x-0 bottom-0 top-6 flex flex-col overflow-hidden rounded-t-3xl bg-background shadow-[0_-8px_30px_-12px_rgb(0_0_0/0.3)] outline-none will-change-transform dark:ring-1 dark:ring-white/10 sm:top-12",
           "transition-transform duration-500 motion-reduce:duration-0",
           shown ? "translate-y-0" : "translate-y-full",
         )}
@@ -180,7 +192,7 @@ export default function WorkViewer({
                 className="absolute inset-0 will-change-transform"
                 style={{
                   transform: `translate3d(calc(${offset * 100}% + ${dragX ?? 0}px), 0, 0)`,
-                  transition: dragX !== null ? "none" : `transform 600ms ${EASE}`,
+                  transition: dragX !== null || reducedMotion ? "none" : `transform 600ms ${EASE}`,
                 }}
               >
                 <Slide item={item} active={offset === 0 && shown} offset={offset} reducedMotion={reducedMotion} />
@@ -188,6 +200,11 @@ export default function WorkViewer({
             )
           })}
         </div>
+
+        {/* Says which piece is showing, for screen readers */}
+        <p className="sr-only" aria-live="polite">
+          {items[index] && `${items[index].company}, ${index + 1} of ${items.length}`}
+        </p>
 
         {/* Pager */}
         <div className="shrink-0 border-t border-border bg-background pb-[env(safe-area-inset-bottom)]">
@@ -209,7 +226,7 @@ export default function WorkViewer({
                   onClick={() => go(i)}
                   aria-label={`Show ${item.company}`}
                   aria-current={i === index}
-                  className="p-1.5"
+                  className="p-[9px]"
                 >
                   {/* Opacity and scale only: animating width would redo layout every frame */}
                   <span
@@ -274,7 +291,9 @@ function Slide({
 
   return (
     <div
-      className="flex h-full w-full flex-col items-center justify-[safe_center] gap-5 overflow-y-auto px-6 py-6"
+      // touch-pan-y: this scrolls up and down on its own, and would otherwise
+      // take sideways swipes for itself, so they'd never reach the sheet
+      className="flex h-full w-full touch-pan-y flex-col items-center justify-[safe_center] gap-5 overflow-y-auto px-6 py-6"
       aria-hidden={offset !== 0}
       inert={offset !== 0 ? true : undefined}
     >
@@ -285,7 +304,7 @@ function Slide({
         style={{
           transform: active ? "rotate(0deg) scale(1)" : `rotate(${offset < 0 ? -5 : 5}deg) scale(0.88)`,
           opacity: active ? 1 : 0.5,
-          transition: `transform 800ms ${EASE}, opacity 500ms ease-out`,
+          transition: reducedMotion ? "none" : `transform 800ms ${EASE}, opacity 500ms ease-out`,
         }}
       >
         <CardFace

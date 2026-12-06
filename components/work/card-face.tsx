@@ -32,8 +32,20 @@ function useLinger(on: boolean, ms: number) {
 }
 
 // Muted, looping and only there while the card plays, so one video decodes at
-// a time. It fades in over the still once frames are actually coming.
-function CardVideo({ sources, playing, className }: { sources: string[]; playing: boolean; className?: string }) {
+// a time. It fades in over the still once frames are actually coming, and it
+// starts from the moment the still was taken (startAt, in seconds), so the
+// card doesn't jump back to the video's first frame as it comes to life.
+function CardVideo({
+  sources,
+  startAt,
+  playing,
+  className,
+}: {
+  sources: string[]
+  startAt?: number
+  playing: boolean
+  className?: string
+}) {
   const mounted = useLinger(playing, 300)
   const [ready, setReady] = useState(false)
   useEffect(() => {
@@ -56,7 +68,11 @@ function CardVideo({ sources, playing, className }: { sources: string[]; playing
       )}
     >
       {sources.map((src) => (
-        <source key={src} src={src} type={src.endsWith(".webm") ? "video/webm" : "video/mp4"} />
+        <source
+          key={src}
+          src={startAt ? `${src}#t=${startAt}` : src}
+          type={src.endsWith(".webm") ? "video/webm" : "video/mp4"}
+        />
       ))}
     </video>
   )
@@ -114,7 +130,9 @@ export default function CardFace({ item, playing, sizes, priority, className }: 
             draggable={false}
             className="rounded-[inherit] object-cover"
           />
-          {art.video && <CardVideo sources={art.video} playing={playing} className="rounded-[inherit]" />}
+          {art.video && (
+            <CardVideo sources={art.video} startAt={art.stillAt} playing={playing} className="rounded-[inherit]" />
+          )}
         </>
       )}
 
@@ -138,14 +156,20 @@ export default function CardFace({ item, playing, sizes, priority, className }: 
             />
           ))}
           {art.video && (
-            <CardVideo sources={art.video} playing={playing} className="rounded-t-[10cqw] object-top" />
+            <CardVideo
+              sources={art.video}
+              startAt={art.stillAt}
+              playing={playing}
+              className="rounded-t-[10cqw] object-top"
+            />
           )}
         </div>
       )}
 
       {art.layout === "icon" && (
         <>
-          <div className="absolute left-[28cqw] top-[24cqw] w-[44cqw]">
+          {/* The icon and its name, as a group, sit in the middle of the card */}
+          <div className="absolute left-[28cqw] top-[30cqw] w-[44cqw]">
             <div className={cn("relative aspect-square", playing && "motion-safe:animate-[icon-bob_3.2s_ease-in-out_infinite]")}>
               <div className="absolute inset-[2%] rounded-[24%] shadow-[0_22px_40px_-16px_rgb(0_0_0/0.45)]" />
               <Image
@@ -159,7 +183,7 @@ export default function CardFace({ item, playing, sizes, priority, className }: 
               />
             </div>
           </div>
-          <p className="absolute inset-x-0 top-[78cqw] text-center text-[4.6cqw] font-medium tracking-tight text-neutral-500">
+          <p className="absolute inset-x-0 top-[84cqw] text-center text-[4.6cqw] font-medium tracking-tight text-neutral-500">
             {item.title}
           </p>
           {item.price && <PriceSticker price={item.price} playing={playing} />}
@@ -169,13 +193,14 @@ export default function CardFace({ item, playing, sizes, priority, className }: 
   )
 }
 
-// A round sticker in the top corner, like a price tag on something in a shop
+// A round sticker in the top corner, like a price tag on something in a shop.
+// Near-black on the green: white on it is too faint to read easily.
 function PriceSticker({ price, playing }: { price: string; playing: boolean }) {
   return (
     <div className="absolute right-[6cqw] top-[6cqw] rotate-[12deg]">
       <div
         className={cn(
-          "flex aspect-square w-[19cqw] items-center justify-center rounded-full bg-[#34C759] text-[4.6cqw] font-semibold text-white shadow-[0_6px_14px_-6px_rgb(0_0_0/0.4)]",
+          "flex aspect-square w-[19cqw] items-center justify-center rounded-full bg-[#34C759] text-[4.6cqw] font-semibold text-neutral-950 shadow-[0_6px_14px_-6px_rgb(0_0_0/0.4)]",
           playing && "motion-safe:animate-[sticker-pop_600ms_cubic-bezier(0.34,1.56,0.64,1)]",
         )}
       >

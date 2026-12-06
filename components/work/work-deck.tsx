@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
-import { Check, Pencil, Trash2 } from "lucide-react"
+import { Check, Pencil, Trash2, Undo2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import CardFace, { type CardItem } from "./card-face"
 import { CardActionLink, kindLabel } from "./card-action"
@@ -11,7 +11,18 @@ import { dotGrid, usePrefersReducedMotion } from "./table"
 import WorkViewer from "./work-viewer"
 
 const AUTO_MS = 5000
-const TOP_BAR = 52 // px above the cards, for the drawing tools
+// If the table is on screen as the page arrives, the cards wait this long to
+// be dealt: the sections fade in over the first ~0.8s, and the deal shouldn't
+// happen behind that fade or compete with the page loading
+const DEAL_AFTER_MS = 900
+// How far a press can wander before it's a drag rather than a tap (fingers
+// are less steady than a mouse)
+const SLOP = { touch: 10, mouse: 6 }
+// How far a mouse or pen must move on the bare table before it's drawing, so
+// a stray click doesn't leave a dot
+const MARK_SLOP = 4
+// A click this soon after a drag is the end of the drag, not a tap
+const DRAG_CLICK_MS = 400
 
 // A pencil, tip at the bottom left, for drawing on the table with a mouse
 const PENCIL_CURSOR = `url("data:image/svg+xml,${encodeURIComponent(
@@ -22,11 +33,16 @@ const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : us
 
 type Gesture = {
   id: number
-  kind: "pending" | "drag" | "draw"
+  // pending: pressed, not yet a drag; drag: turning the deck; mark: a mouse
+  // or pen pressed on bare table, not yet moved far enough to be drawing;
+  // draw: drawing
+  kind: "pending" | "drag" | "mark" | "draw"
   x: number
   y: number
   start: number
   samples: { t: number; p: number }[]
+  // The press a mark started with, for the line to start from
+  down?: PointerEvent
 }
 
 // Cards per second over the last tenth of a second of a drag
@@ -49,18 +65,27 @@ export default function WorkDeck({ items }: { items: CardItem[] }) {
   const cardRefs = useRef<(HTMLButtonElement | null)[]>([])
   const engineRef = useRef<DeckEngine | null>(null)
   const gesture = useRef<Gesture | null>(null)
-  const suppressClick = useRef(false)
-  const wheel = useRef<{ active: boolean; pos: number; timer: number }>({ active: false, pos: 0, timer: 0 })
+  // Clicks before this time are the end of a drag, not taps
+  const suppressUntil = useRef(0)
+  const wheel = useRef<{ axis: "x" | "y" | null; active: boolean; pos: number; timer: number }>({
+    axis: null,
+    active: false,
+    pos: 0,
+    timer: 0,
+  })
 
   const [focus, setFocus] = useState(0)
   const [settled, setSettled] = useState<number | null>(null)
   const [viewer, setViewer] = useState<number | null>(null)
   const [drawMode, setDrawMode] = useState(false)
   const [inView, setInView] = useState(false)
+  const [ready, setReady] = useState(false)
   const [dealt, setDealt] = useState(false)
-  // Once someone has taken hold of the deck it stops moving on by itself
+  // Once someone has taken hold of the deck (pressed it, scrolled it, or
+  // moved keyboard focus into it) it stops moving on by itself
   const [taken, setTaken] = useState(false)
   const [hovering, setHovering] = useState(false)
+  const [pageVisible, setPageVisible] = useState(true)
   const reduced = usePrefersReducedMotion()
   const doodles = useDoodles(tableRef, canvasRef)
 
@@ -106,6 +131,12 @@ export default function WorkDeck({ items }: { items: CardItem[] }) {
 
   useEffect(() => engineRef.current?.setReduced(reduced), [reduced])
 
+  // Gives the page a moment to arrive before anything is dealt
+  useEffect(() => {
+    const t = window.setTimeout(() => setReady(true), DEAL_AFTER_MS)
+    return () => window.clearTimeout(t)
+  }, [])
+
   // Deals the cards out the first time the table comes into view
   useEffect(() => {
     const table = tableRef.current
@@ -116,17 +147,30 @@ export default function WorkDeck({ items }: { items: CardItem[] }) {
   }, [])
 
   useEffect(() => {
-    if (!inView || dealt) return
+    if (!inView || !ready || dealt) return
     engineRef.current?.setLayout("fan", { stagger: true })
     setDealt(true)
-  }, [inView, dealt])
+  }, [inView, ready, dealt])
 
-  // Moves on by itself while it's on screen and nobody has taken hold of it
+  // Timers keep running in a hidden tab while animation frames don't, so
+  // the deck holds still there rather than saving up moves for your return
   useEffect(() => {
-    if (!inView || !dealt || taken || hovering || reduced || drawMode || viewer !== null || n < 2) return
-    const t = window.setInterval(() => engineRef.current?.next(1), AUTO_MS)
+    const update = () => setPageVisible(document.visibilityState === "visible")
+    update()
+    document.addEventListener("visibilitychange", update)
+    return () => document.removeEventListener("visibilitychange", update)
+  }, [])
+
+  // Moves on by itself while it's on screen and nobody has taken hold of it,
+  // and only ever from rest
+  useEffect(() => {
+    if (!inView || !dealt || taken || hovering || reduced || drawMode || viewer !== null || !pageVisible || n < 2) return
+    const t = window.setInterval(() => {
+      const engine = engineRef.current
+      if (engine?.resting) engine.next(1)
+    }, AUTO_MS)
     return () => window.clearInterval(t)
-  }, [inView, dealt, taken, hovering, reduced, drawMode, viewer, n])
+  }, [inView, dealt, taken, hovering, reduced, drawMode, viewer, pageVisible, n])
 
   // Drawing mode tidies the cards into a pile in the corner, out of the way
   useEffect(() => {
@@ -143,16 +187,28 @@ export default function WorkDeck({ items }: { items: CardItem[] }) {
   }, [focus])
 
   // Trackpads and mice that scroll sideways turn the deck too. Up and down is
-  // left alone, so the page still scrolls.
+  // left alone, so the page still scrolls. Each scroll gesture is one or the
+  // other, decided by its first movement, so a wobbly diagonal swipe doesn't
+  // end up split between the deck and the page.
   useEffect(() => {
     const table = tableRef.current
     if (!table) return
     const onWheel = (e: WheelEvent) => {
       const engine = engineRef.current
-      if (!engine || drawMode || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return
+      if (!engine || drawMode) return
+      const w = wheel.current
+      if (!w.axis) w.axis = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? "x" : "y"
+      window.clearTimeout(w.timer)
+      w.timer = window.setTimeout(() => {
+        w.axis = null
+        if (w.active) {
+          w.active = false
+          engineRef.current?.release(0)
+        }
+      }, 140)
+      if (w.axis !== "x") return
       e.preventDefault()
       setTaken(true)
-      const w = wheel.current
       if (!w.active) {
         engine.dragStart()
         w.active = true
@@ -160,11 +216,6 @@ export default function WorkDeck({ items }: { items: CardItem[] }) {
       }
       w.pos += (e.deltaX * (e.deltaMode === 1 ? 16 : 1)) / engine.stepPx
       engine.dragTo(w.pos)
-      window.clearTimeout(w.timer)
-      w.timer = window.setTimeout(() => {
-        w.active = false
-        engine.release(0)
-      }, 120)
     }
     table.addEventListener("wheel", onWheel, { passive: false })
     return () => table.removeEventListener("wheel", onWheel)
@@ -176,9 +227,14 @@ export default function WorkDeck({ items }: { items: CardItem[] }) {
     if (e.pointerType === "mouse" && e.button !== 0) return
     const target = e.target as Element
     if (target.closest("[data-deck-ui]")) return
-    suppressClick.current = false
     const engine = engineRef.current
     if (!engine) return
+    // One gesture at a time: a second finger is ignored while the first is
+    // turning the deck or drawing (it would otherwise strand the first one's
+    // drag); if the first was only resting there, the new one takes over
+    const held = gesture.current
+    if (held && (held.kind === "drag" || held.kind === "draw")) return
+    suppressUntil.current = 0
     const onCard = Boolean(target.closest("[data-card]"))
     // With a mouse or a pen the empty table is always for drawing; with a
     // finger, only in drawing mode (otherwise a swipe anywhere turns the fan)
@@ -186,8 +242,18 @@ export default function WorkDeck({ items }: { items: CardItem[] }) {
     if (draw) {
       e.preventDefault()
       e.currentTarget.setPointerCapture(e.pointerId)
-      doodles.begin(e.nativeEvent)
-      gesture.current = { id: e.pointerId, kind: "draw", x: e.clientX, y: e.clientY, start: 0, samples: [] }
+      // In drawing mode a press makes a dot; otherwise it's only a line once
+      // it moves, so a stray click leaves nothing behind
+      gesture.current = {
+        id: e.pointerId,
+        kind: drawMode ? "draw" : "mark",
+        x: e.clientX,
+        y: e.clientY,
+        start: 0,
+        samples: [],
+        down: e.nativeEvent,
+      }
+      if (drawMode) doodles.begin(e.nativeEvent)
       return
     }
     if (drawMode) return // a tap on the tidy pile: the click puts the cards back
@@ -224,11 +290,21 @@ export default function WorkDeck({ items }: { items: CardItem[] }) {
       doodles.extend(e.nativeEvent)
       return
     }
+    if (g.kind === "mark") {
+      if (Math.hypot(e.clientX - g.x, e.clientY - g.y) < MARK_SLOP) return
+      g.kind = "draw"
+      if (g.down) doodles.begin(g.down)
+      doodles.extend(e.nativeEvent)
+      return
+    }
     const dx = e.clientX - g.x
     const dy = e.clientY - g.y
     if (g.kind === "pending") {
-      if (Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy)) {
+      const slop = e.pointerType === "touch" ? SLOP.touch : SLOP.mouse
+      if (Math.abs(dx) > slop && Math.abs(dx) > Math.abs(dy)) {
         g.kind = "drag"
+        // Measured from here on, so the deck doesn't jump by the slop
+        g.x += Math.sign(dx) * slop
         e.currentTarget.setPointerCapture(e.pointerId)
         engine.dragStart()
         engine.setTilt(0, 0)
@@ -238,7 +314,7 @@ export default function WorkDeck({ items }: { items: CardItem[] }) {
         return
       } else return
     }
-    const p = g.start - dx / engine.stepPx
+    const p = g.start - (e.clientX - g.x) / engine.stepPx
     engine.dragTo(p)
     g.samples.push({ t: e.timeStamp, p })
     if (g.samples.length > 12) g.samples.shift()
@@ -250,16 +326,15 @@ export default function WorkDeck({ items }: { items: CardItem[] }) {
     gesture.current = null
     if (g.kind === "draw") doodles.end()
     if (g.kind === "drag") {
-      suppressClick.current = true
+      suppressUntil.current = performance.now() + DRAG_CLICK_MS
       engineRef.current?.release(cancelled ? 0 : velocityOf(g.samples))
     }
   }
 
-  const onCardClick = (i: number) => {
-    if (suppressClick.current) {
-      suppressClick.current = false
-      return
-    }
+  const onCardClick = (i: number, e: React.MouseEvent) => {
+    // The click at the end of a drag isn't a tap. Clicks from the keyboard
+    // (Enter or Space, which have no detail) always count.
+    if (e.detail !== 0 && performance.now() < suppressUntil.current) return
     const engine = engineRef.current
     if (!engine) return
     setTaken(true)
@@ -271,13 +346,19 @@ export default function WorkDeck({ items }: { items: CardItem[] }) {
     else engine.goTo(engine.positionOf(i))
   }
 
+  // On a card: the arrows turn the deck, Home and End go to the first and
+  // last card
   const onKeyDown = (e: React.KeyboardEvent) => {
     const engine = engineRef.current
-    if (!engine || drawMode) return
+    if (!engine || drawMode || !(e.target as Element).closest("[data-card]")) return
     if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
       e.preventDefault()
       setTaken(true)
       engine.next(e.key === "ArrowRight" ? 1 : -1)
+    } else if (e.key === "Home" || e.key === "End") {
+      e.preventDefault()
+      setTaken(true)
+      engine.goTo(engine.positionOf(e.key === "Home" ? 0 : n - 1))
     }
   }
 
@@ -296,6 +377,13 @@ export default function WorkDeck({ items }: { items: CardItem[] }) {
         onPointerMove={onPointerMove}
         onPointerUp={(e) => endGesture(e, false)}
         onPointerCancel={(e) => endGesture(e, true)}
+        // Only the table's own hold on a pointer ending counts: when a drag
+        // starts, the card under a finger hands its hold over to the table,
+        // and that card's lostpointercapture bubbles up here too
+        onLostPointerCapture={(e) => {
+          if (e.target === e.currentTarget) endGesture(e, true)
+        }}
+        onFocus={() => setTaken(true)}
         onPointerLeave={(e) => {
           if (e.pointerType !== "mouse") return
           engineRef.current?.setTilt(0, 0)
@@ -308,8 +396,10 @@ export default function WorkDeck({ items }: { items: CardItem[] }) {
           "relative isolate mx-[calc(50%_-_50vw)] select-none overflow-hidden border-y border-border",
           // The cards' width, and the fan's height in card widths: room for
           // the cards and for the ones at the sides, which sit lower round
-          // the arc (on a phone only their neighbours are on screen)
-          "[--card-w:clamp(212px,58vw,300px)] [--fan-h:1.46] sm:[--fan-h:1.68]",
+          // the arc (on a phone only their neighbours are on screen). On a
+          // short screen, such as a phone on its side, the cards shrink so
+          // the whole table still fits.
+          "[--card-w:clamp(150px,min(58vw,calc((100svh_-_160px)/1.68)),300px)] [--fan-h:1.46] sm:[--fan-h:1.68]",
           "h-[calc(52px_+_var(--card-w)*var(--fan-h)_+_76px)]",
           drawMode ? "touch-none" : "touch-pan-y",
           dotGrid,
@@ -319,53 +409,10 @@ export default function WorkDeck({ items }: { items: CardItem[] }) {
         {/* What you draw goes on the table, under the cards */}
         <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />
 
-        {/* The cards. They sit in the middle and the engine moves them. */}
-        {items.map((item, i) => {
-          const isFront = i === focus
-          return (
-            <button
-              key={item.slug}
-              ref={(el) => {
-                cardRefs.current[i] = el
-              }}
-              type="button"
-              data-card
-              tabIndex={isFront && !tidy ? 0 : -1}
-              aria-label={isFront ? `${item.company}: ${item.subtitle} Open` : `Show ${item.company}`}
-              onClick={() => onCardClick(i)}
-              // Stacked in deck order until the engine takes over
-              style={{ zIndex: n - i }}
-              // A mouse on a card holds the deck still (the table is the whole
-              // width of the page, so anywhere on it would be too often)
-              onPointerEnter={(e) => {
-                if (e.pointerType !== "mouse") return
-                setHovering(true)
-                if (!gesture.current) engineRef.current?.setHover(isFront ? null : i)
-              }}
-              onPointerLeave={(e) => {
-                if (e.pointerType !== "mouse") return
-                setHovering(false)
-                engineRef.current?.setHover(null)
-              }}
-              className={cn(
-                "absolute left-1/2 top-[calc(52px_+_var(--card-w)*0.05)] w-[var(--card-w)] -ml-[calc(var(--card-w)/2)] rounded-[5.5%/4.4%] will-change-transform",
-                "cursor-grab active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background",
-              )}
-            >
-              <CardFace
-                item={item}
-                playing={!reduced && !tidy && viewer === null && inView && settled === i}
-                sizes="(max-width: 640px) 58vw, 300px"
-                priority={i === 0}
-                className="shadow-[0_0_0_1px_rgb(0_0_0/0.04),0_1px_2px_rgb(0_0_0/0.05),0_14px_34px_-14px_rgb(0_0_0/0.3)]"
-              />
-            </button>
-          )
-        })}
-
-        {/* Drawing tools, top left; how to use it, top right */}
+        {/* Drawing tools, top left; how to use it, top right. First in the
+            tab order, as it's first on screen. */}
         <div className="pointer-events-none absolute inset-x-0 top-0 z-[200]">
-          <div className="mx-auto flex h-[52px] max-w-2xl items-center justify-between px-6">
+          <div className="mx-auto flex h-[52px] max-w-2xl items-center justify-between gap-3 px-6">
             <div data-deck-ui className="pointer-events-auto flex items-center gap-1 rounded-full border border-border bg-background/90 p-1 shadow-sm">
               <button
                 type="button"
@@ -373,7 +420,6 @@ export default function WorkDeck({ items }: { items: CardItem[] }) {
                   setTaken(true)
                   setDrawMode((d) => !d)
                 }}
-                aria-pressed={drawMode}
                 aria-label={drawMode ? "Done drawing" : "Draw on the table"}
                 className={cn(
                   "flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition-colors",
@@ -406,12 +452,29 @@ export default function WorkDeck({ items }: { items: CardItem[] }) {
                     />
                   </button>
                 ))}
+              {doodles.canUndo && (
+                <button
+                  type="button"
+                  onClick={doodles.undo}
+                  aria-label="Undo"
+                  className={cn(
+                    "flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+                    !drawMode && "hidden sm:flex",
+                  )}
+                >
+                  <Undo2 className="h-3.5 w-3.5" />
+                </button>
+              )}
+              {/* Rubs out everything at once; undo brings it back */}
               {doodles.count > 0 && (
                 <button
                   type="button"
                   onClick={doodles.clear}
                   aria-label="Rub out the drawing"
-                  className="flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  className={cn(
+                    "flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+                    !drawMode && "hidden sm:flex",
+                  )}
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -420,9 +483,58 @@ export default function WorkDeck({ items }: { items: CardItem[] }) {
             <p className="hidden text-xs text-muted-foreground sm:block">
               {drawMode ? "Draw anywhere · Click the pile to put it back" : "Drag the cards · Draw on the table"}
             </p>
-            <p className="text-xs text-muted-foreground sm:hidden">{drawMode ? "Draw anywhere" : "Swipe the cards"}</p>
+            {/* On a phone the drawing tools need the room */}
+            {!drawMode && <p className="text-xs text-muted-foreground sm:hidden">Swipe the cards</p>}
           </div>
         </div>
+
+        {/* The cards. They sit in the middle and the engine moves them. */}
+        {items.map((item, i) => {
+          const isFront = i === focus
+          return (
+            <button
+              key={item.slug}
+              ref={(el) => {
+                cardRefs.current[i] = el
+              }}
+              type="button"
+              data-card
+              tabIndex={isFront && !tidy ? 0 : -1}
+              aria-label={
+                isFront
+                  ? `${item.company}, ${i + 1} of ${n}: ${item.subtitle} Open`
+                  : `Show ${item.company}, ${i + 1} of ${n}`
+              }
+              onClick={(e) => onCardClick(i, e)}
+              // Stacked in deck order until the engine takes over
+              style={{ zIndex: n - i }}
+              // A mouse on a card holds the deck still (the table is the whole
+              // width of the page, so anywhere on it would be too often)
+              onPointerEnter={(e) => {
+                if (e.pointerType !== "mouse") return
+                setHovering(true)
+                if (!gesture.current) engineRef.current?.setHover(isFront ? null : i)
+              }}
+              onPointerLeave={(e) => {
+                if (e.pointerType !== "mouse") return
+                setHovering(false)
+                engineRef.current?.setHover(null)
+              }}
+              className={cn(
+                "absolute left-1/2 top-[calc(52px_+_var(--card-w)*0.05)] w-[var(--card-w)] -ml-[calc(var(--card-w)/2)] rounded-[5.5%/4.4%] will-change-transform",
+                "cursor-grab active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background",
+              )}
+            >
+              <CardFace
+                item={item}
+                playing={!reduced && !tidy && viewer === null && inView && settled === i}
+                sizes="(max-width: 640px) 58vw, 300px"
+                priority={i === 0}
+                className="shadow-[0_0_0_1px_rgb(0_0_0/0.04),0_1px_2px_rgb(0_0_0/0.05),0_14px_34px_-14px_rgb(0_0_0/0.3)]"
+              />
+            </button>
+          )
+        })}
 
         {/* What the front card is, and where it goes */}
         <div
@@ -436,13 +548,14 @@ export default function WorkDeck({ items }: { items: CardItem[] }) {
               <div key={front.slug} className="min-w-0 motion-safe:animate-[caption-in_400ms_cubic-bezier(0.22,1,0.36,1)]">
                 <p className="truncate font-medium">
                   {front.company}
-                  <span className="ml-2 text-xs font-normal text-muted-foreground">{kindLabel(front)}</span>
+                  {/* On a phone the button already says what sort of thing it is */}
+                  <span className="ml-2 hidden text-xs font-normal text-muted-foreground sm:inline">{kindLabel(front)}</span>
                 </p>
-                <p className="truncate text-sm text-muted-foreground">{front.subtitle}</p>
+                <p className="line-clamp-2 text-sm text-muted-foreground sm:line-clamp-1">{front.subtitle}</p>
               </div>
             )}
             {front && (
-              <div data-deck-ui className={cn(!tidy && "pointer-events-auto")}>
+              <div data-deck-ui className={cn("shrink-0", !tidy && "pointer-events-auto")}>
                 <CardActionLink item={front} tabIndex={tidy ? -1 : undefined} draggable={false} />
               </div>
             )}

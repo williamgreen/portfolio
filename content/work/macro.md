@@ -17,6 +17,7 @@ coverAlt: Macro
 card: /images/work/macro-screen.jpg
 cardLayout: phone
 cardPoster: /images/work/macro-screen-poster.jpg
+cardStillAt: 0.3  # seconds into the video where the card's still was taken
 cardVideo:
   - /images/work/macro-screen.mp4
   - /images/work/macro-screen.webm

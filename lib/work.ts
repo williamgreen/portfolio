@@ -51,6 +51,9 @@ export interface WorkCardArt {
   // First frame of the video, shown until it plays
   poster?: string
   video?: string[]
+  // Where in the video (seconds) the still was taken, so playing starts
+  // from the same picture
+  stillAt?: number
   // More screens that take turns after the still while the card is open
   screens?: string[]
 }
@@ -76,6 +79,7 @@ type WorkFrontmatter = {
   card?: string
   cardLayout?: WorkCardArt["layout"]
   cardPoster?: string
+  cardStillAt?: number
   cardVideo?: string | string[]
   cardScreens?: string[]
 }
@@ -138,6 +142,7 @@ function parseWorkFile(filename: string): WorkItem {
           layout: frontmatter.cardLayout ?? "full",
           image: frontmatter.card,
           poster: frontmatter.cardPoster,
+          stillAt: frontmatter.cardStillAt,
           video: frontmatter.cardVideo ? [frontmatter.cardVideo].flat() : undefined,
           screens: frontmatter.cardScreens,
         }
