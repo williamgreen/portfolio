@@ -8,8 +8,8 @@ import Breadcrumb from "@/components/breadcrumb";
 import Footer from "@/components/footer";
 import AnimateOnScroll from "@/components/animate-on-scroll";
 import MarkdownContent from "@/components/markdown-content";
-import WorkCard from "@/components/work-card";
-import { getWorkItem, getWorkItems } from "@/lib/work";
+import CaseStudyCard from "@/components/work/case-study-card";
+import { getCaseStudies, getWorkItem, getWorkItems } from "@/lib/work";
 import { notFound } from "next/navigation";
 
 export async function generateStaticParams() {
@@ -47,14 +47,14 @@ export default async function WorkItemPage({
 }) {
   const { slug } = await params;
   const work = await getWorkItem(slug);
-  const allWorkItems = await getWorkItems();
+  const caseStudies = await getCaseStudies();
 
   if (!work) {
     notFound();
   }
 
-  // Get other work items (excluding current one) for "More work" section
-  const otherWorkItems = allWorkItems
+  // The other case studies, for "More work"
+  const otherWorkItems = caseStudies
     .filter((item) => item.slug !== slug)
     .slice(0, 2);
 
@@ -66,7 +66,7 @@ export default async function WorkItemPage({
           <Breadcrumb
             items={[
               { label: "Home", href: "/" },
-              { label: "Work", href: "/work" },
+              { label: "Case studies", href: "/work" },
               { label: work.title },
             ]}
           />
@@ -142,10 +142,10 @@ export default async function WorkItemPage({
         {otherWorkItems.length > 0 && (
           <AnimateOnScroll loadOnMount={true}>
             <section className="mb-16">
-              <h2 className="font-medium mb-4">More work</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {otherWorkItems.map((item) => (
-                  <WorkCard key={item.slug} item={item} showFeatured />
+              <h2 className="font-medium mb-4">More case studies</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-10">
+                {otherWorkItems.map(({ body: _body, ...item }) => (
+                  <CaseStudyCard key={item.slug} item={item} />
                 ))}
               </div>
             </section>

@@ -1,4 +1,6 @@
 ---
+kind: app
+deck: 1
 title: Macro
 subtitle: A simple calorie tracker.
 company: Macro
@@ -12,9 +14,10 @@ coverVideo:
   - /images/work/macro-cover.mp4
   - /images/work/macro-cover.webm
 coverAlt: Macro
-card: /images/work/macro-card.jpg
-cardPoster: /images/work/macro-card-poster.jpg
+card: /images/work/macro-screen.jpg
+cardLayout: phone
+cardPoster: /images/work/macro-screen-poster.jpg
 cardVideo:
-  - /images/work/macro-card.mp4
-  - /images/work/macro-card.webm
+  - /images/work/macro-screen.mp4
+  - /images/work/macro-screen.webm
 ---

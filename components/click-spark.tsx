@@ -38,30 +38,36 @@ export default function ClickSpark({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
+    // Sized when a spark is about to be drawn rather than on every resize:
+    // phones resize the viewport while scrolling (the address bar comes and
+    // goes), and reallocating a full-screen canvas each time stutters
     const resize = () => {
       const dpr = window.devicePixelRatio || 1;
-      canvas.width = window.innerWidth * dpr;
-      canvas.height = window.innerHeight * dpr;
+      const w = Math.round(window.innerWidth * dpr);
+      const h = Math.round(window.innerHeight * dpr);
+      if (canvas.width === w && canvas.height === h) return;
+      canvas.width = w;
+      canvas.height = h;
       canvas.style.width = `${window.innerWidth}px`;
       canvas.style.height = `${window.innerHeight}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
-    resize();
-    window.addEventListener("resize", resize);
 
     const easeOut = (t: number) => t * (2 - t);
     let frame = 0;
+    let color = sparkColor;
 
+    // Only runs while there are sparks on screen. A loop that kept clearing
+    // a full-screen canvas every frame made the browser upload and composite
+    // that canvas 60-120 times a second, on every page, for nothing.
     const draw = (now: number) => {
       ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
       ctx.globalAlpha = sparkOpacity;
-      const color =
-        sparkColor === "currentColor" ? getComputedStyle(canvas).color : sparkColor;
 
       sparksRef.current = sparksRef.current.filter((spark) => {
         const elapsed = now - spark.startTime;
         if (elapsed >= duration) return false;
-        const progress = easeOut(elapsed / duration);
+        const progress = easeOut(Math.max(0, elapsed) / duration);
         const distance = progress * sparkRadius * extraScale;
         const length = sparkSize * (1 - progress);
         const x1 = spark.x + distance * Math.cos(spark.angle);
@@ -78,19 +84,21 @@ export default function ClickSpark({
         return true;
       });
 
-      frame = requestAnimationFrame(draw);
+      frame = sparksRef.current.length ? requestAnimationFrame(draw) : 0;
     };
-    frame = requestAnimationFrame(draw);
 
     const onClick = (e: MouseEvent) => {
       // No sparks on interactive elements or the nav
       const target = e.target as Element | null;
       if (
         target?.closest(
-          'a, button, nav, input, textarea, select, label, summary, [role="button"], [role="link"]'
+          'a, button, nav, input, textarea, select, label, summary, [role="button"], [role="link"], [data-no-spark]'
         )
       )
         return;
+      // Read once per click, not every frame: reading a computed style can
+      // make the browser recalculate styles there and then
+      if (sparkColor === "currentColor") color = getComputedStyle(canvas).color;
       const now = performance.now();
       for (let i = 0; i < sparkCount; i++) {
         sparksRef.current.push({
@@ -100,11 +108,14 @@ export default function ClickSpark({
           startTime: now,
         });
       }
+      if (!frame) {
+        resize();
+        frame = requestAnimationFrame(draw);
+      }
     };
     window.addEventListener("click", onClick);
 
     return () => {
-      window.removeEventListener("resize", resize);
       window.removeEventListener("click", onClick);
       cancelAnimationFrame(frame);
     };

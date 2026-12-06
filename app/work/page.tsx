@@ -3,15 +3,17 @@ import BottomNavigation from "@/components/bottom-navigation";
 import Breadcrumb from "@/components/breadcrumb";
 import Footer from "@/components/footer";
 import AnimateOnScroll from "@/components/animate-on-scroll";
-import WorkCard from "@/components/work-card";
-import { getWorkItems } from "@/lib/work";
+import CaseStudyCard from "@/components/work/case-study-card";
+import { getCaseStudies } from "@/lib/work";
 
 export const metadata: Metadata = {
-  title: "Work",
+  title: "Case studies",
 };
 
+// The homepage deals out all the work; this is just the case studies, the
+// work with a write-up here
 export default async function WorkPage() {
-  const workItems = await getWorkItems();
+  const caseStudies = await getCaseStudies();
 
   return (
     <div className="min-h-screen bg-background text-foreground pb-24">
@@ -19,22 +21,25 @@ export default async function WorkPage() {
         {/* Breadcrumb */}
         <AnimateOnScroll loadOnMount={true}>
           <Breadcrumb
-            items={[{ label: "Home", href: "/" }, { label: "Work" }]}
+            items={[{ label: "Home", href: "/" }, { label: "Case studies" }]}
           />
         </AnimateOnScroll>
 
         {/* Header */}
         <AnimateOnScroll loadOnMount={true}>
           <div className="mb-8">
-            <h1 className="font-medium">A few bits of my work</h1>
+            <h1 className="font-medium">Case studies</h1>
+            <p className="text-muted-foreground">
+              A closer look at some of the products I&apos;ve worked on.
+            </p>
           </div>
         </AnimateOnScroll>
 
-        {/* Work Grid */}
+        {/* Case studies */}
         <AnimateOnScroll loadOnMount={true}>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-12">
-            {workItems.map((item) => (
-              <WorkCard key={item.slug} item={item} />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-10 mb-16">
+            {caseStudies.map(({ body: _body, ...item }, i) => (
+              <CaseStudyCard key={item.slug} item={item} priority={i < 2} />
             ))}
           </div>
         </AnimateOnScroll>

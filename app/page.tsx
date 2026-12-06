@@ -1,31 +1,25 @@
 import Image from "next/image";
 import Link from "next/link";
-import {
-  Calendar,
-  Download,
-  Mail,
-  ShoppingBag,
-  ArrowUpRight,
-  ArrowRight,
-} from "lucide-react";
+import { Calendar, Mail, ArrowUpRight, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import BottomNavigation from "@/components/bottom-navigation";
 import Footer from "@/components/footer";
 import AnimateOnScroll from "@/components/animate-on-scroll";
-import WorkStack from "@/components/work-stack";
-import DownloadCard from "@/components/download-card";
-import { getWorkItems } from "@/lib/work";
+import WorkDeck from "@/components/work/work-deck";
+import { getDeckItems } from "@/lib/work";
 import GithubContributions from "@/components/github-contributions";
 import { GITHUB_USERNAME, getRecentContributions } from "@/lib/github";
 
 export default async function HomePage() {
   const [workItems, contributions] = await Promise.all([
-    getWorkItems(),
+    getDeckItems(),
     getRecentContributions(14),
   ]);
 
   return (
-    <div className="min-h-screen bg-background text-foreground pb-24">
+    // overflow-x-clip: the work table runs the full width of the window,
+    // which can be a scrollbar's width wider than the page
+    <div className="min-h-screen bg-background text-foreground pb-24 overflow-x-clip">
       <div className="max-w-2xl mx-auto px-6 py-12">
         {/* Profile Section */}
         <AnimateOnScroll loadOnMount={true}>
@@ -171,7 +165,8 @@ export default async function HomePage() {
           </section>
         </AnimateOnScroll>
 
-        {/* Work Section */}
+        {/* Work Section: apps, case studies and free downloads, all dealt
+            out on one table */}
         <AnimateOnScroll loadOnMount={true}>
           <section className="mb-16">
             <div className="flex items-center justify-between mb-4">
@@ -180,65 +175,11 @@ export default async function HomePage() {
                 href="/work"
                 className="group text-muted-foreground hover:text-foreground transition-colors duration-200 flex items-center gap-1"
               >
-                All <ArrowRight className="w-4 h-4 inline transition-transform duration-200 motion-safe:group-hover:translate-x-1" />
+                Case studies <ArrowRight className="w-4 h-4 inline transition-transform duration-200 motion-safe:group-hover:translate-x-1" />
               </Link>
             </div>
 
-            <WorkStack items={workItems.map(({ body: _body, ...item }) => item)} />
-          </section>
-        </AnimateOnScroll>
-
-        {/* Downloads Section */}
-        <AnimateOnScroll loadOnMount={true}>
-          <section className="mb-16">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="font-medium">Downloads</h2>
-              <Link
-                href="/downloads"
-                className="group text-muted-foreground hover:text-foreground transition-colors duration-200 flex items-center gap-1"
-              >
-                All <ArrowRight className="w-4 h-4 inline transition-transform duration-200 motion-safe:group-hover:translate-x-1" />
-              </Link>
-            </div>
-
-            <div className="flex flex-col gap-3">
-              <DownloadCard
-                href="https://willgreen.gumroad.com/l/garmin"
-                image="/garmin-icons.png"
-                title="Garmin Icons"
-                description="Alternative icons for the Garmin Connect app."
-              />
-              <DownloadCard
-                href="https://willgreen.gumroad.com/l/fotmob-icons"
-                image="/fotmob-icons.png"
-                title="FotMob Icons"
-                description="Alternative icons for the FotMob app."
-              />
-            </div>
-
-            <Link
-              href="https://willgreen.gumroad.com/"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <Button variant="outline" className="mt-6 bg-transparent">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="20 25 216 190"
-                  className="w-4 h-4 mr-2 text-current"
-                  focusable="false"
-                >
-                  <g>
-                    <path
-                      d="M232,96a7.89,7.89,0,0,0-.3-2.2L217.35,43.6A16.07,16.07,0,0,0,202,32H54A16.07,16.07,0,0,0,38.65,43.6L24.31,93.8A7.89,7.89,0,0,0,24,96v16a40,40,0,0,0,16,32v64a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V144a40,40,0,0,0,16-32ZM54,48H202l11.42,40H42.61Zm50,56h48v8a24,24,0,0,1-48,0Zm-16,0v8a24,24,0,0,1-48,0v-8ZM200,208H56V151.2a40.57,40.57,0,0,0,8,.8,40,40,0,0,0,32-16,40,40,0,0,0,64,0,40,40,0,0,0,32,16,40.57,40.57,0,0,0,8,.8Zm-8-72a24,24,0,0,1-24-24v-8h48v8A24,24,0,0,1,192,136Z"
-                      fill="currentColor"
-                    ></path>
-                  </g>
-                </svg>
-                Web store
-                <ArrowUpRight className="w-4 h-4 -ml-1 align-middle" />
-              </Button>
-            </Link>
+            <WorkDeck items={workItems.map(({ body: _body, ...item }) => item)} />
           </section>
         </AnimateOnScroll>
 
