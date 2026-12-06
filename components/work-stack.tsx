@@ -112,6 +112,9 @@ export default function WorkStack({ items }: { items: StackItem[] }) {
   }, [inView, hovered, drag, leaving, viewerIndex, reducedMotion, items.length, shuffle, order])
 
   const onPointerDown = (e: React.PointerEvent) => {
+    // A touch swipe is never followed by a click, so don't let it leave the
+    // next tap swallowed: each press starts fresh
+    suppressClick.current = false
     if (leaving || (e.pointerType === "mouse" && e.button !== 0)) return
     pointer.current = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), moved: false }
     ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
@@ -242,6 +245,7 @@ function WorkViewer({
   const [dragX, setDragX] = useState<number | null>(null)
   const pointer = useRef<{ id: number; x: number; y: number; t: number; axis: "x" | "y" | null } | null>(null)
   const swiped = useRef(false)
+  const dialogRef = useRef<HTMLDivElement>(null)
   const sheetRef = useRef<HTMLDivElement>(null)
   const trackRef = useRef<HTMLDivElement>(null)
   const reducedMotion = usePrefersReducedMotion()
@@ -262,7 +266,14 @@ function WorkViewer({
     const prevOverflow = document.body.style.overflow
     document.body.style.overflow = "hidden"
     sheetRef.current?.focus({ preventScroll: true })
+    // Everything behind the sheet is out of reach while it's open, for Tab
+    // and for screen readers
+    const behind = Array.from(document.body.children).filter(
+      (el): el is HTMLElement => el instanceof HTMLElement && el !== dialogRef.current && !el.inert,
+    )
+    behind.forEach((el) => (el.inert = true))
     return () => {
+      behind.forEach((el) => (el.inert = false))
       cancelAnimationFrame(raf)
       document.body.style.overflow = prevOverflow
       opener?.focus({ preventScroll: true })
@@ -319,7 +330,7 @@ function WorkViewer({
   }
 
   return createPortal(
-    <div className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label="Work">
+    <div ref={dialogRef} className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label="Work">
       <div
         onClick={close}
         className={cn(
@@ -509,16 +520,18 @@ function Slide({
 
   return (
     <div
-      className="w-full shrink-0 h-full flex flex-col items-center justify-center gap-5 px-6 py-6"
+      className="w-full shrink-0 h-full overflow-y-auto flex flex-col items-center justify-[safe_center] gap-5 px-6 py-6"
       aria-hidden={offset !== 0}
       inert={offset !== 0 ? true : undefined}
     >
+      {/* Sized by whichever runs out first: the width, 380px, or the height
+          left after the header, pager and words (about 360px) */}
       <Link
         href={href}
         {...linkProps}
         draggable={false}
         aria-label={`${item.company}: ${item.subtitle}`}
-        className="block w-[min(100%,380px,40dvh)] aspect-[4/5] rounded-2xl will-change-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="block shrink-0 w-[min(100%,380px,max(160px,calc((100dvh-360px)*0.8)))] aspect-[4/5] rounded-2xl will-change-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         style={{
           transform: active ? "rotate(0deg) scale(1)" : `rotate(${offset < 0 ? -5 : 5}deg) scale(0.88)`,
           opacity: active ? 1 : 0.5,
