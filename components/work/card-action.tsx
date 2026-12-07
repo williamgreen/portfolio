@@ -29,7 +29,8 @@ export function kindLabel(item: CardItem) {
 // The button for a piece of work: green for the free downloads, so they stand
 // out as free, and black for the rest. Near-black text on the green, which
 // reads far better than white would. It never wraps or shrinks: the words
-// beside it give way instead.
+// beside it give way instead. Keyboard focus gets the same ring as the cards:
+// the browser's own outline barely shows against a black or white pill.
 export function CardActionLink({
   item,
   className,
@@ -51,6 +52,7 @@ export function CardActionLink({
       {...(external && { target: "_blank", rel: "noopener noreferrer" })}
       className={cn(
         "group inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors",
+        "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
         download
           ? "bg-[#34C759] text-neutral-950 hover:bg-[#2DB04F]"
           : "bg-foreground text-background hover:bg-neutral-700 dark:hover:bg-neutral-300",

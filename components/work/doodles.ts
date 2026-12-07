@@ -12,7 +12,8 @@ export const INKS = [
 ] as const
 export type InkId = (typeof INKS)[number]["id"]
 
-const STORAGE_KEY = "work-table-doodles"
+// Where the homepage's table keeps its drawing
+export const HOME_DOODLES_KEY = "work-table-doodles"
 const MAX_POINTS = 20000
 
 // A line, as x, y pairs. x is measured from the table's centre line, so a
@@ -23,26 +24,47 @@ interface Stroke {
   p: number[]
 }
 
-function load(): Stroke[] {
+function load(key: string): Stroke[] {
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]")
+    const saved = JSON.parse(localStorage.getItem(key) ?? "[]")
     return Array.isArray(saved) ? saved.filter((s) => s && Array.isArray(s.p)) : []
   } catch {
     return []
   }
 }
 
-function save(strokes: Stroke[]) {
+function save(key: string, strokes: Stroke[]) {
   // Keeps the newest lines if there are too many to hold on to
   let total = 0
   let from = strokes.length
   while (from > 0 && total + strokes[from - 1].p.length <= MAX_POINTS * 2) total += strokes[--from].p.length
   const kept = strokes.slice(from).map((s) => ({ ...s, p: s.p.map((v) => Math.round(v * 10) / 10) }))
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(kept))
+    localStorage.setItem(key, JSON.stringify(kept))
   } catch {
     // Storage full or off: the drawing just won't be there next time
   }
+}
+
+// Sizes the canvas to the table, with the origin on the table's centre line
+// in CSS pixels, and clears it. With nothing to draw it's sized to nothing:
+// even blank, a canvas the size of the table costs the browser a few
+// milliseconds every frame that anything else on the page moves.
+function fit(canvas: HTMLCanvasElement, table: HTMLElement, blank: boolean) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1)
+  const w = blank ? 0 : table.clientWidth
+  const h = blank ? 0 : table.clientHeight
+  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+    canvas.width = Math.round(w * dpr)
+    canvas.height = Math.round(h * dpr)
+  }
+  if (blank) return null
+  const ctx = canvas.getContext("2d")
+  if (!ctx) return null
+  ctx.setTransform(1, 0, 0, 1, 0, 0)
+  ctx.clearRect(0, 0, canvas.width, canvas.height)
+  ctx.setTransform(dpr, 0, 0, dpr, (w / 2) * dpr, 0)
+  return ctx
 }
 
 // Smooth lines: each new point bends the line through the midpoints of the
@@ -77,7 +99,17 @@ function drawFrom(ctx: CanvasRenderingContext2D, p: number[], from: number) {
   ctx.stroke()
 }
 
-export function useDoodles(tableRef: RefObject<HTMLElement | null>, canvasRef: RefObject<HTMLCanvasElement | null>) {
+// Drawing on a work table, kept in the browser between visits. Each table
+// keeps its own drawing under storageKey: lines are placed relative to the
+// table they were drawn on, so one table's drawing would turn up in odd
+// places on another. Without a key, a table keeps its drawing under its
+// page's path.
+export function useDoodles(
+  tableRef: RefObject<HTMLElement | null>,
+  canvasRef: RefObject<HTMLCanvasElement | null>,
+  storageKey?: string,
+) {
+  const key = useRef("")
   const strokes = useRef<Stroke[]>([])
   const current = useRef<Stroke | null>(null)
   // The drawing as it was before the last rub-out, so undo can bring it back
@@ -109,20 +141,10 @@ export function useDoodles(tableRef: RefObject<HTMLElement | null>, canvasRef: R
   const redraw = useCallback(() => {
     const canvas = canvasRef.current
     const table = tableRef.current
-    const ctx = canvas?.getContext("2d")
-    if (!canvas || !table || !ctx) return
-    const dpr = Math.min(2, window.devicePixelRatio || 1)
-    const w = table.clientWidth
-    const h = table.clientHeight
-    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-      canvas.width = Math.round(w * dpr)
-      canvas.height = Math.round(h * dpr)
-    }
+    if (!canvas || !table) return
+    const ctx = fit(canvas, table, strokes.current.length === 0)
+    if (!ctx) return
     readPencil()
-    ctx.setTransform(1, 0, 0, 1, 0, 0)
-    ctx.clearRect(0, 0, canvas.width, canvas.height)
-    // Origin on the centre line, in CSS pixels
-    ctx.setTransform(dpr, 0, 0, dpr, (w / 2) * dpr, 0)
     for (const s of strokes.current) {
       style(ctx, s)
       drawFrom(ctx, s.p, 0)
@@ -132,7 +154,8 @@ export function useDoodles(tableRef: RefObject<HTMLElement | null>, canvasRef: R
   useEffect(() => {
     const table = tableRef.current
     if (!table) return
-    strokes.current = load()
+    key.current = storageKey ?? `${HOME_DOODLES_KEY}:${window.location.pathname}`
+    strokes.current = load(key.current)
     setCount(strokes.current.length)
     setCanUndo(strokes.current.length > 0)
     const ro = new ResizeObserver(() => redraw())
@@ -145,7 +168,7 @@ export function useDoodles(tableRef: RefObject<HTMLElement | null>, canvasRef: R
       ro.disconnect()
       mo.disconnect()
     }
-  }, [tableRef, redraw])
+  }, [tableRef, redraw, storageKey])
 
   const local = useCallback(
     (e: PointerEvent) => {
@@ -157,7 +180,11 @@ export function useDoodles(tableRef: RefObject<HTMLElement | null>, canvasRef: R
 
   const begin = useCallback(
     (e: PointerEvent) => {
-      const ctx = canvasRef.current?.getContext("2d")
+      const canvas = canvasRef.current
+      const table = tableRef.current
+      if (!canvas || !table) return
+      // The first line on a blank table: the canvas takes the table's size now
+      const ctx = canvas.width > 0 ? canvas.getContext("2d") : fit(canvas, table, false)
       if (!ctx) return
       readPencil()
       const [x, y] = local(e)
@@ -168,7 +195,7 @@ export function useDoodles(tableRef: RefObject<HTMLElement | null>, canvasRef: R
       style(ctx, s)
       drawFrom(ctx, s.p, 0)
     },
-    [canvasRef, local, style, readPencil],
+    [canvasRef, tableRef, local, style, readPencil],
   )
 
   const extend = useCallback(
@@ -196,7 +223,7 @@ export function useDoodles(tableRef: RefObject<HTMLElement | null>, canvasRef: R
   const end = useCallback(() => {
     if (!current.current) return
     current.current = null
-    save(strokes.current)
+    save(key.current, strokes.current)
     setCount(strokes.current.length)
     setCanUndo(true)
   }, [])
@@ -205,7 +232,7 @@ export function useDoodles(tableRef: RefObject<HTMLElement | null>, canvasRef: R
     if (strokes.current.length) cleared.current = strokes.current
     strokes.current = []
     current.current = null
-    save([])
+    save(key.current, [])
     setCount(0)
     setCanUndo(cleared.current !== null)
     redraw()
@@ -219,7 +246,7 @@ export function useDoodles(tableRef: RefObject<HTMLElement | null>, canvasRef: R
       strokes.current = cleared.current
       cleared.current = null
     } else return
-    save(strokes.current)
+    save(key.current, strokes.current)
     setCount(strokes.current.length)
     setCanUndo(strokes.current.length > 0 || cleared.current !== null)
     redraw()

@@ -1,16 +1,20 @@
 "use client"
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { Check, Pencil, Trash2, Undo2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import CardFace, { type CardItem } from "./card-face"
 import { CardActionLink, kindLabel } from "./card-action"
 import { DeckEngine } from "./deck-engine"
-import { INKS, useDoodles } from "./doodles"
+import { HOME_DOODLES_KEY, INKS, useDoodles } from "./doodles"
 import { dotGrid, usePrefersReducedMotion } from "./table"
 import WorkViewer from "./work-viewer"
 
 const AUTO_MS = 5000
+// A press this soon after the deck moved on by itself was aimed at the card
+// that was in front before: a finger or a mouse already on its way to it
+// when the deck moved. By then the new card is all but in place.
+const AUTO_GRACE_MS = 400
 // If the table is on screen as the page arrives, the cards wait this long to
 // be dealt: the sections fade in over the first ~0.8s, and the deal shouldn't
 // happen behind that fade or compete with the page loading
@@ -73,6 +77,16 @@ export default function WorkDeck({ items }: { items: CardItem[] }) {
     pos: 0,
     timer: 0,
   })
+  // Pointers pressed on the table right now. The deck never moves on by
+  // itself under a finger, on a card or on the caption's button alike.
+  const presses = useRef(new Set<number>())
+  // The last time the deck moved on by itself, and the card it moved on from
+  const autoStep = useRef<{ from: number; at: number } | null>(null)
+  // The card the current press was aimed at, if it came just as the deck
+  // moved on by itself
+  const aimed = useRef<number | null>(null)
+  // Lets the caption move on, once a press would no longer count as aimed
+  const holdTimer = useRef(0)
 
   const [focus, setFocus] = useState(0)
   const [settled, setSettled] = useState<number | null>(null)
@@ -81,13 +95,19 @@ export default function WorkDeck({ items }: { items: CardItem[] }) {
   const [inView, setInView] = useState(false)
   const [ready, setReady] = useState(false)
   const [dealt, setDealt] = useState(false)
-  // Once someone has taken hold of the deck (pressed it, scrolled it, or
-  // moved keyboard focus into it) it stops moving on by itself
+  // Once someone has taken hold of the deck (dragged it, tapped a card,
+  // scrolled it sideways, or moved keyboard focus into it) it stops moving
+  // on by itself
   const [taken, setTaken] = useState(false)
   const [hovering, setHovering] = useState(false)
   const [pageVisible, setPageVisible] = useState(true)
+  // While the deck moves on by itself, the caption stays on the card it's
+  // leaving for as long as a press would still count as aimed at that card,
+  // so its button never changes under a finger on its way to it
+  const [held, setHeld] = useState<number | null>(null)
   const reduced = usePrefersReducedMotion()
-  const doodles = useDoodles(tableRef, canvasRef)
+  // The homepage and its lab copy share one table, so they share a drawing
+  const doodles = useDoodles(tableRef, canvasRef, HOME_DOODLES_KEY)
 
   // ---- the engine --------------------------------------------------------
 
@@ -167,10 +187,24 @@ export default function WorkDeck({ items }: { items: CardItem[] }) {
     if (!inView || !dealt || taken || hovering || reduced || drawMode || viewer !== null || !pageVisible || n < 2) return
     const t = window.setInterval(() => {
       const engine = engineRef.current
-      if (engine?.resting) engine.next(1)
+      if (!engine?.resting || presses.current.size > 0) return
+      const from = engine.front
+      autoStep.current = { from, at: performance.now() }
+      setHeld(from)
+      window.clearTimeout(holdTimer.current)
+      holdTimer.current = window.setTimeout(() => setHeld(null), AUTO_GRACE_MS)
+      engine.next(1)
     }, AUTO_MS)
     return () => window.clearInterval(t)
   }, [inView, dealt, taken, hovering, reduced, drawMode, viewer, pageVisible, n])
+
+  // A caption held while the deck was taken back to its card lets go once
+  // the deck is at rest there
+  useEffect(() => {
+    if (settled !== null) setHeld(null)
+  }, [settled])
+
+  useEffect(() => () => window.clearTimeout(holdTimer.current), [])
 
   // Drawing mode tidies the cards into a pile in the corner, out of the way
   useEffect(() => {
@@ -225,10 +259,26 @@ export default function WorkDeck({ items }: { items: CardItem[] }) {
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === "mouse" && e.button !== 0) return
-    const target = e.target as Element
-    if (target.closest("[data-deck-ui]")) return
     const engine = engineRef.current
     if (!engine) return
+    // Held still while pressed, wherever the press is (a press that turns
+    // out to be the page scrolling lets go, and it carries on)
+    presses.current.add(e.pointerId)
+    const target = e.target as Element
+    // A press on a card or on the caption's button just after the deck moved
+    // on by itself was aimed at the card that was in front, so the deck goes
+    // back to it. The caption, still showing that card, stays on it until
+    // the deck is back. (A press on the bare table, to scroll the page or to
+    // draw, lets the deck carry on.)
+    const auto = autoStep.current
+    autoStep.current = null
+    aimed.current = null
+    if (auto && performance.now() - auto.at < AUTO_GRACE_MS && target.closest("[data-card], [data-deck-action]")) {
+      aimed.current = auto.from
+      window.clearTimeout(holdTimer.current)
+      engine.goTo(engine.positionOf(auto.from))
+    }
+    if (target.closest("[data-deck-ui]")) return
     // One gesture at a time: a second finger is ignored while the first is
     // turning the deck or drawing (it would otherwise strand the first one's
     // drag); if the first was only resting there, the new one takes over
@@ -303,12 +353,20 @@ export default function WorkDeck({ items }: { items: CardItem[] }) {
       const slop = e.pointerType === "touch" ? SLOP.touch : SLOP.mouse
       if (Math.abs(dx) > slop && Math.abs(dx) > Math.abs(dy)) {
         g.kind = "drag"
-        // Measured from here on, so the deck doesn't jump by the slop
+        // Measured from here on, so the deck doesn't jump by the slop, and
+        // picked up where it is now: it may still have been moving when the
+        // press began
         g.x += Math.sign(dx) * slop
+        g.start = engine.position
+        g.samples = [{ t: e.timeStamp, p: g.start }]
         e.currentTarget.setPointerCapture(e.pointerId)
         engine.dragStart()
         engine.setTilt(0, 0)
         setTaken(true)
+        // From here the caption follows the cards under the finger
+        aimed.current = null
+        window.clearTimeout(holdTimer.current)
+        setHeld(null)
       } else if (Math.abs(dy) > 10) {
         gesture.current = null // it's a scroll
         return
@@ -327,11 +385,27 @@ export default function WorkDeck({ items }: { items: CardItem[] }) {
     if (g.kind === "draw") doodles.end()
     if (g.kind === "drag") {
       suppressUntil.current = performance.now() + DRAG_CLICK_MS
-      engineRef.current?.release(cancelled ? 0 : velocityOf(g.samples))
+      engineRef.current?.release(cancelled ? 0 : velocityOf(g.samples), g.start)
     }
   }
 
+  // Whether a point is over the front of the deck, where the front card sits
+  const onFront = (clientX: number) => {
+    const table = tableRef.current
+    const m = measure()
+    if (!table || !m) return false
+    const r = table.getBoundingClientRect()
+    return Math.abs(clientX - (r.left + r.width / 2)) < m.cardW / 2
+  }
+
+  // Opens a piece in the sheet. React builds the sheet in short slices
+  // rather than all at once inside the tap, so the frame the tap lands in
+  // isn't held up; the sheet only starts to slide up once it's built.
+  const open = (i: number) => startTransition(() => setViewer(i))
+
   const onCardClick = (i: number, e: React.MouseEvent) => {
+    const wasAimed = aimed.current
+    aimed.current = null
     // The click at the end of a drag isn't a tap. Clicks from the keyboard
     // (Enter or Space, which have no detail) always count.
     if (e.detail !== 0 && performance.now() < suppressUntil.current) return
@@ -342,7 +416,14 @@ export default function WorkDeck({ items }: { items: CardItem[] }) {
       setDrawMode(false)
       return
     }
-    if (engine.positionOf(i) === Math.round(engine.target)) setViewer(i)
+    // A tap on the front of the deck as it moved on by itself: whichever
+    // card was under the finger by then, it was aimed at the one that was in
+    // front, which the deck has gone back to
+    if (wasAimed !== null && e.detail !== 0 && onFront(e.clientX)) {
+      open(wasAimed)
+      return
+    }
+    if (engine.positionOf(i) === Math.round(engine.target)) open(i)
     else engine.goTo(engine.positionOf(i))
   }
 
@@ -362,7 +443,7 @@ export default function WorkDeck({ items }: { items: CardItem[] }) {
     }
   }
 
-  const front = items[focus]
+  const front = items[held ?? focus]
   const tidy = drawMode
 
   return (
@@ -375,8 +456,22 @@ export default function WorkDeck({ items }: { items: CardItem[] }) {
         aria-label="Work"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
-        onPointerUp={(e) => endGesture(e, false)}
-        onPointerCancel={(e) => endGesture(e, true)}
+        onPointerUp={(e) => {
+          presses.current.delete(e.pointerId)
+          endGesture(e, false)
+        }}
+        onPointerCancel={(e) => {
+          presses.current.delete(e.pointerId)
+          // A press that took the deck back to the card it had just left, and
+          // then turned out to be the page scrolling, wasn't aimed at that
+          // card after all: the deck carries on to the next one
+          if (aimed.current !== null) {
+            aimed.current = null
+            setHeld(null)
+            engineRef.current?.next(1)
+          }
+          endGesture(e, true)
+        }}
         // Only the table's own hold on a pointer ending counts: when a drag
         // starts, the card under a finger hands its hold over to the table,
         // and that card's lostpointercapture bubbles up here too
@@ -386,6 +481,8 @@ export default function WorkDeck({ items }: { items: CardItem[] }) {
         onFocus={() => setTaken(true)}
         onPointerLeave={(e) => {
           if (e.pointerType !== "mouse") return
+          // A mouse let go of off the table never says so here
+          presses.current.delete(e.pointerId)
           engineRef.current?.setTilt(0, 0)
           engineRef.current?.setHover(null)
         }}
@@ -480,11 +577,21 @@ export default function WorkDeck({ items }: { items: CardItem[] }) {
                 </button>
               )}
             </div>
-            <p className="hidden text-xs text-muted-foreground sm:block">
+            {/* What to do depends on what you're holding rather than the
+                screen's width: a mouse or pen draws on the bare table, while
+                a finger turns the fan there, even on a tablet, and only
+                draws once Draw is on. On a phone the drawing tools need the
+                room while they're out. */}
+            <p className="hidden text-xs text-muted-foreground sm:[@media(pointer:fine)]:block">
               {drawMode ? "Draw anywhere · Click the pile to put it back" : "Drag the cards · Draw on the table"}
             </p>
-            {/* On a phone the drawing tools need the room */}
-            {!drawMode && <p className="text-xs text-muted-foreground sm:hidden">Swipe the cards</p>}
+            {drawMode ? (
+              <p className="hidden text-xs text-muted-foreground sm:[@media(pointer:coarse)]:block">
+                Draw anywhere · Tap the pile to put it back
+              </p>
+            ) : (
+              <p className="text-xs text-muted-foreground sm:[@media(pointer:fine)]:hidden">Swipe the cards</p>
+            )}
           </div>
         </div>
 
@@ -555,7 +662,7 @@ export default function WorkDeck({ items }: { items: CardItem[] }) {
               </div>
             )}
             {front && (
-              <div data-deck-ui className={cn("shrink-0", !tidy && "pointer-events-auto")}>
+              <div data-deck-ui data-deck-action className={cn("shrink-0", !tidy && "pointer-events-auto")}>
                 <CardActionLink item={front} tabIndex={tidy ? -1 : undefined} draggable={false} />
               </div>
             )}
