@@ -163,8 +163,9 @@ const Row = memo(function Row({
         onClick={() => onGo(index)}
         className={cn(
           "relative ml-3 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border bg-background text-muted-foreground transition-colors [-webkit-tap-highlight-color:transparent]",
-          // A bigger target than it looks, for a thumb
-          "before:absolute before:-inset-2 before:content-['']",
+          // A bigger target than it looks for a thumb, 44px across (measured
+          // from inside the 1px border, so 9px out makes 8px beyond the edge)
+          "before:absolute before:-inset-[9px] before:content-['']",
           // Fills in under a mouse only: a tap would leave it filled
           free
             ? "[@media(hover:hover)]:hover:border-[#34C759] [@media(hover:hover)]:hover:bg-[#34C759] [@media(hover:hover)]:hover:text-neutral-950"
