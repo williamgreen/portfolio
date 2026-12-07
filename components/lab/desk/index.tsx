@@ -569,7 +569,9 @@ export default function DeskConcept({ items }: { items: CardItem[] }) {
     // empty desk
     if (!dropStarted.current) drop()
     openedFromDesk.current = true
-    setViewer(i)
+    // React builds the sheet in short slices rather than all inside the tap,
+    // so the frame the tap lands in isn't held up (as the Fan does)
+    startTransition(() => setViewer(i))
   }
 
   // Closed: focus goes to the card for the piece it was closed on (the viewer
