@@ -1,6 +1,6 @@
 "use client"
 
-import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from "react"
+import { memo, startTransition, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from "react"
 import { ArrowLeft, ArrowRight, Pencil } from "lucide-react"
 import { cn } from "@/lib/utils"
 import CardFace, { type CardItem } from "@/components/work/card-face"
@@ -228,11 +228,13 @@ export default function RibbonConcept({ items }: { items: CardItem[] }) {
 
   // A tap on the card in the middle opens it, once the strip is at rest; on
   // any other card, or while the strip is still on its way somewhere, it
-  // brings the card tapped to the middle
+  // brings the card tapped to the middle. The sheet is built in a transition,
+  // in short slices rather than all inside the tap, so the frame the tap
+  // lands in isn't held up (as the Fan does).
   const pick = useCallback((i: number) => {
     const engine = engineRef.current
     if (!engine) return
-    if (i === centerRef.current && engine.still) setViewer(i)
+    if (i === centerRef.current && engine.still) startTransition(() => setViewer(i))
     else engine.go(i)
   }, [])
 
