@@ -9,8 +9,45 @@ import { CardActionLink, kindLabel } from "./card-action"
 import { dotGrid, usePrefersReducedMotion } from "./table"
 
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)"
-// How long a slide takes to arrive before its content starts playing
-const SETTLE_MS = 450
+// How long the sheet takes to come up
+const OPEN_MS = 500
+// How long a slide takes to arrive before its content starts playing: once
+// the sheet is up and the slide has come to rest, so a video doesn't start up
+// while things are still moving
+const SETTLE_MS = 650
+
+// Runs something once the browser has nothing more pressing to do (Safari has
+// no idle callbacks, so there it's after a short wait)
+function whenIdle(fn: () => void) {
+  if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(fn, { timeout: 400 })
+  else setTimeout(fn, 100)
+}
+
+// Takes the page behind the sheet out of reach: inert, for Tab and for screen
+// readers, and no longer scrolling under it. Returns how to put it back.
+function lockPage(sheet: HTMLElement) {
+  const html = document.documentElement
+  const body = document.body
+  // Where the scrollbar takes up room (as it does on Windows), its gutter is
+  // kept as the page stops scrolling, so nothing behind the sheet shifts
+  // sideways when it goes, or again when it comes back. (Measured before
+  // anything changes: measured after, it would make the browser restyle the
+  // whole page there and then, rather than in its next frame.)
+  const keepGutter = window.innerWidth > html.clientWidth
+  const behind = Array.from(body.children).filter(
+    (el): el is HTMLElement => el instanceof HTMLElement && !el.contains(sheet) && !el.inert,
+  )
+  behind.forEach((el) => (el.inert = true))
+  const prevGutter = html.style.getPropertyValue("scrollbar-gutter")
+  const prevOverflow = body.style.overflow
+  if (keepGutter) html.style.setProperty("scrollbar-gutter", "stable")
+  body.style.overflow = "hidden"
+  return () => {
+    behind.forEach((el) => (el.inert = false))
+    body.style.overflow = prevOverflow
+    if (keepGutter) html.style.setProperty("scrollbar-gutter", prevGutter)
+  }
+}
 
 // The sheet that opens from the deck: one card at a time, bigger, with what it
 // is and where it leads. Swipe, use the arrows or the dots to flick through.
@@ -26,6 +63,10 @@ export default function WorkViewer({
 }) {
   const [index, setIndex] = useState(startIndex)
   const [shown, setShown] = useState(false)
+  // Whether the pieces either side of the current one are there, ready to
+  // slide in. Only once the sheet is up, or someone starts to swipe: the tap
+  // that opens the sheet should only have to draw the sheet and one piece.
+  const [neighbours, setNeighbours] = useState(false)
   const [dragX, setDragX] = useState<number | null>(null)
   const pointer = useRef<{ id: number; x: number; y: number; t: number; axis: "x" | "y" | null } | null>(null)
   const swiped = useRef(false)
@@ -35,44 +76,77 @@ export default function WorkViewer({
   // first one opened
   const openedAt = useRef(0)
   const pressedBackdrop = useRef(false)
-  const dialogRef = useRef<HTMLDivElement>(null)
+  const closing = useRef(false)
+  // Puts the page behind back, once it has been locked
+  const unlock = useRef<(() => void) | null>(null)
   const sheetRef = useRef<HTMLDivElement>(null)
   const trackRef = useRef<HTMLDivElement>(null)
   const indexRef = useRef(index)
   indexRef.current = index
   const reducedMotion = usePrefersReducedMotion()
 
+  const unlockPage = useCallback(() => {
+    unlock.current?.()
+    unlock.current = null
+  }, [])
+
+  // The page behind comes back once the sheet has gone, as it unmounts:
+  // undoing inert restyles the whole page, which would hold up the frame
+  // that starts the sheet's slide down
   const close = useCallback(() => {
+    if (closing.current) return
+    closing.current = true
     setShown(false)
     window.setTimeout(() => onClose(indexRef.current), reducedMotion ? 0 : 420)
   }, [onClose, reducedMotion])
 
-  const go = useCallback((to: number) => setIndex(Math.max(0, Math.min(items.length - 1, to))), [items.length])
+  const go = useCallback(
+    (to: number) => {
+      setNeighbours(true)
+      setIndex(Math.max(0, Math.min(items.length - 1, to)))
+    },
+    [items.length],
+  )
+
+  // The sheet is up: only now is the page behind it locked (making it inert
+  // restyles all of it, which would hold up the sheet's first frame; the
+  // backdrop already stops any clicks getting through). The pieces either
+  // side are added after that, once the browser has a moment, so the two
+  // don't land in the same frame.
+  const arrived = useCallback(() => {
+    const sheet = sheetRef.current
+    if (closing.current || unlock.current || !sheet) return
+    unlock.current = lockPage(sheet)
+    whenIdle(() => setNeighbours(true))
+  }, [])
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null
     // Two frames before it starts to move, so the browser has drawn the sheet
-    // by then rather than drawing it in the first frames of the animation
+    // by then rather than drawing it in the first frames of the animation.
+    // Focus moves into it then too: moved now, it would make the browser lay
+    // the sheet out in the middle of the tap that opened it.
     openedAt.current = performance.now()
     let raf = requestAnimationFrame(() => {
-      raf = requestAnimationFrame(() => setShown(true))
+      raf = requestAnimationFrame(() => {
+        setShown(true)
+        sheetRef.current?.focus({ preventScroll: true })
+      })
     })
-    const prevOverflow = document.body.style.overflow
-    document.body.style.overflow = "hidden"
-    sheetRef.current?.focus({ preventScroll: true })
-    // Everything behind the sheet is out of reach while it's open, for Tab
-    // and for screen readers
-    const behind = Array.from(document.body.children).filter(
-      (el): el is HTMLElement => el instanceof HTMLElement && el !== dialogRef.current && !el.inert,
-    )
-    behind.forEach((el) => (el.inert = true))
     return () => {
-      behind.forEach((el) => (el.inert = false))
       cancelAnimationFrame(raf)
-      document.body.style.overflow = prevOverflow
+      unlockPage()
       opener?.focus({ preventScroll: true })
     }
-  }, [])
+  }, [unlockPage])
+
+  // In case the sheet's slide up never reports that it ended (there isn't
+  // one with reduced motion, or in a tab that's in the background)
+  useEffect(() => {
+    if (!shown) return
+    const t = window.setTimeout(arrived, reducedMotion ? 0 : OPEN_MS + 100)
+    return () => window.clearTimeout(t)
+  }, [shown, reducedMotion, arrived])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -86,6 +160,9 @@ export default function WorkViewer({
 
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.pointerType === "mouse" && e.button !== 0) return
+    // A swipe straight away, before the sheet is fully up, needs the pieces
+    // it will bring in
+    setNeighbours(true)
     swiped.current = false
     pointer.current = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), axis: null }
   }
@@ -125,7 +202,7 @@ export default function WorkViewer({
   }
 
   return createPortal(
-    <div ref={dialogRef} className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label="Work">
+    <div className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label="Work">
       <div
         onPointerDown={() => (pressedBackdrop.current = true)}
         onClick={() => {
@@ -137,11 +214,17 @@ export default function WorkViewer({
           shown ? "opacity-100" : "opacity-0",
         )}
       />
+      {/* Edged with a hairline rather than a shadow: a shadow that reaches
+          outside the sheet makes the browser repaint the whole sheet on
+          every frame that anything inside it moves */}
       <div
         ref={sheetRef}
         tabIndex={-1}
+        onTransitionEnd={(e) => {
+          if (e.target === e.currentTarget && e.propertyName === "transform" && shown) arrived()
+        }}
         className={cn(
-          "absolute inset-x-0 bottom-0 top-6 flex flex-col overflow-hidden rounded-t-3xl bg-background shadow-[0_-8px_30px_-12px_rgb(0_0_0/0.3)] outline-none will-change-transform dark:ring-1 dark:ring-white/10 sm:top-12",
+          "absolute inset-x-0 bottom-0 top-6 flex flex-col overflow-hidden rounded-t-3xl border-t border-border bg-background outline-none will-change-transform dark:border-transparent dark:ring-1 dark:ring-white/10 sm:top-12",
           "transition-transform duration-500 motion-reduce:duration-0",
           shown ? "translate-y-0" : "translate-y-full",
         )}
@@ -185,7 +268,7 @@ export default function WorkViewer({
               many screens wide for the browser to keep drawing */}
           {items.map((item, i) => {
             const offset = i - index
-            if (Math.abs(offset) > 1) return null
+            if (Math.abs(offset) > (neighbours ? 1 : 0)) return null
             return (
               <div
                 key={item.slug}
@@ -231,7 +314,7 @@ export default function WorkViewer({
                   {/* Opacity and scale only: animating width would redo layout every frame */}
                   <span
                     className={cn(
-                      "block h-1.5 w-1.5 rounded-full bg-foreground transition-[opacity,transform] duration-300",
+                      "block h-1.5 w-1.5 rounded-full bg-foreground transition-[opacity,transform] duration-300 motion-reduce:transition-none",
                       i === index ? "scale-125 opacity-100" : "opacity-20",
                     )}
                   />
@@ -293,14 +376,17 @@ function Slide({
     <div
       // touch-pan-y: this scrolls up and down on its own, and would otherwise
       // take sideways swipes for itself, so they'd never reach the sheet
-      className="flex h-full w-full touch-pan-y flex-col items-center justify-[safe_center] gap-5 overflow-y-auto px-6 py-6"
+      className="flex h-full w-full touch-pan-y flex-col items-center gap-5 overflow-y-auto px-6 py-6"
       aria-hidden={offset !== 0}
       inert={offset !== 0 ? true : undefined}
     >
       {/* Sized by whichever runs out first: the width, 380px, or the height
-          left after the header, pager and words (about 360px) */}
+          left after the header, pager and words (about 360px). The card and
+          its words sit in the middle of the space between the header and the
+          pager, by their auto margins: these shrink to nothing when the
+          slide is taller than the space, so its top is never cut off. */}
       <div
-        className="w-[min(100%,380px,max(160px,calc((100dvh-360px)*0.8)))] shrink-0 will-change-transform"
+        className="mt-auto w-[min(100%,380px,max(160px,calc((100dvh-360px)*0.8)))] shrink-0 will-change-transform"
         style={{
           transform: active ? "rotate(0deg) scale(1)" : `rotate(${offset < 0 ? -5 : 5}deg) scale(0.88)`,
           opacity: active ? 1 : 0.5,
@@ -315,7 +401,7 @@ function Slide({
         />
       </div>
 
-      <div className="w-[min(100%,380px)] text-left">
+      <div className="mb-auto w-[min(100%,380px)] text-left">
         <div {...reveal(120)}>
           <div className="flex items-center gap-2">
             <h2 className="text-lg font-medium">{item.company}</h2>

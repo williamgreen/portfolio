@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { memo, useEffect, useState } from "react"
 import Image from "next/image"
 import { cn } from "@/lib/utils"
 import type { WorkItem } from "@/lib/work"
@@ -105,7 +105,7 @@ interface CardFaceProps {
 // A work card: 4:5, the same plain background for everything, and nothing on
 // it but the work. The card's corners are rounded with a radius that works
 // out the same on both axes (5.5% of the width).
-export default function CardFace({ item, playing, sizes, priority, className }: CardFaceProps) {
+function CardFace({ item, playing, sizes, priority, className }: CardFaceProps) {
   const art = item.card
   const screens = art ? [art.image, ...(art.screens ?? [])] : []
   const turn = useScreenTurn(screens.length, playing)
@@ -192,6 +192,11 @@ export default function CardFace({ item, playing, sizes, priority, className }: 
     </div>
   )
 }
+
+// Memoised: a deck re-renders whenever its front card changes or a piece is
+// opened, and only the faces whose props changed (the one that starts or
+// stops playing) need to render again
+export default memo(CardFace)
 
 // A round sticker in the top corner, like a price tag on something in a shop.
 // Near-black on the green: white on it is too faint to read easily.

@@ -61,6 +61,16 @@ export default function AnimateOnScroll({
   }, [isVisible, duration, riseDelay, riseDuration]);
 
   useEffect(() => {
+    // With reduced motion, nothing rises or unblurs: the block is simply
+    // there. (It's checked here rather than in the first render, which has to
+    // match the page as the server drew it.)
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setIsVisible(true);
+      setIsUnblurred(true);
+      setIsSettled(true);
+      return;
+    }
+
     if (loadOnMount) {
       // Load on mount, with each element's rise staggered by mount order
       setRiseDelay(nextMountIndex() * STAGGER_MS);

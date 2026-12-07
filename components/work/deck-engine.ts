@@ -21,6 +21,13 @@ const TILT = { k: 260, c: 24 }
 
 const STEP_DEG = 7 // how far round the arc each card sits from the next
 const SUBSTEP = 1 / 240
+// The fan spring's natural frequency (rad/s): released towards a card no
+// faster than this times the distance left, the deck settles there without
+// flying past it first
+const FAN_W = Math.sqrt(FAN.k)
+// On a phone one swipe moves the deck this many cards at most, unless the
+// finger itself carried it further
+const PHONE_SWIPE_CARDS = 2
 
 function spring(x = 0): Spring {
   return { x, v: 0, to: x }
@@ -110,6 +117,11 @@ export class DeckEngine {
     return this.pos.to
   }
 
+  // The card at the front, or that the deck is on its way to
+  get front() {
+    return mod(Math.round(this.pos.to), this.n)
+  }
+
   // How far a drag has to go to move the deck on by one card
   get stepPx() {
     return this.spacing()
@@ -164,11 +176,31 @@ export class DeckEngine {
   // momentum would take it, looking a tenth of a second ahead. A throw adds a
   // card or two at most: on a phone a card is only a hundred-odd pixels of
   // travel, so an ordinary flick would otherwise skip most of the deck.
-  release(velocity: number) {
+  //
+  // On a phone, one swipe (started with the deck at `from`) moves it two
+  // cards at most: a thumb's flick covers two or three cards' worth of
+  // travel on its own, before any throw. The cap never takes the deck back
+  // past where the finger left it, though, so a long slow drag still lands
+  // where it was let go.
+  release(velocity: number, from?: number) {
     this.dragging = false
-    const v = clamp(velocity, -40, 40)
-    const reach = this.m.tableW < 640 ? 1.5 : 2.5
-    this.goTo(Math.round(this.pos.x + clamp(v * 0.1, -reach, reach)), v)
+    let v = clamp(velocity, -40, 40)
+    const phone = this.m.tableW < 640
+    const reach = phone ? 1.5 : 2.5
+    let to = Math.round(this.pos.x + clamp(v * 0.1, -reach, reach))
+    if (phone && from !== undefined) {
+      const start = Math.round(from)
+      const left = Math.round(this.pos.x)
+      const capped = clamp(to, Math.min(start - PHONE_SWIPE_CARDS, left), Math.max(start + PHONE_SWIPE_CARDS, left))
+      if (capped !== to) {
+        to = capped
+        // It eases into the card it's capped at, rather than flying on past
+        // it and springing back
+        const room = to - this.pos.x
+        v = clamp(v, Math.min(0, room * FAN_W), Math.max(0, room * FAN_W))
+      }
+    }
+    this.goTo(to, v)
   }
 
   setLayout(layout: DeckLayout, { stagger = false } = {}) {
