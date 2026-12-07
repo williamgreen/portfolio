@@ -8,8 +8,10 @@
 // - steps a card at a time for a mouse wheel tilted (or shift-scrolled)
 //   sideways, which moves too little per notch to reach the next card
 // - scrubs the strip from the scrubber under it
-// - in browsers without scroll-driven animations, poses the cards itself from
-//   the scroll position (everywhere else CSS does that on the compositor)
+// - poses the cards itself from the scroll position in browsers without
+//   scroll-driven animations, and everywhere while the cards' faces are
+//   sliding on or off (everywhere else, and the rest of the time, CSS does
+//   that on the compositor)
 //
 // Measurements are taken when something changes size (ResizeObserver), never
 // while the strip moves.
@@ -105,6 +107,9 @@ export class RibbonStrip {
   private idle = 0
   private written: { t: string; o: string }[]
   private playheadWritten = ""
+  // The empty place at the end of the strip: posed like a card, but not one
+  // of them (nothing snaps to it, and it can't come to the middle)
+  private end: { slot: HTMLElement; pose: HTMLElement; left: number; written: string } | null = null
   private drag: Drag | null = null
   private scrubbing = false
   private settle: Settle | null = null
@@ -200,6 +205,7 @@ export class RibbonStrip {
 
   // Whether this class poses the cards, rather than CSS
   setJs(js: boolean) {
+    if (js === this.js) return
     this.js = js
     this.themeWatch?.disconnect()
     this.themeWatch = null
@@ -214,7 +220,11 @@ export class RibbonStrip {
         this.rewrite()
       })
       this.themeWatch.observe(root, { attributes: true, attributeFilter: ["class"] })
-      this.write(this.strip.scrollLeft)
+      // From where the strip came to rest, if it's still: reading scrollLeft
+      // would have the browser work out the page's style and layout there and
+      // then, in the middle of whatever change called for this, and again
+      // once these poses are written
+      this.write(this.still ? this.restX : this.strip.scrollLeft)
       return
     }
     for (let i = 0; i < this.n; i++) {
@@ -224,7 +234,17 @@ export class RibbonStrip {
       if (veil) veil.style.opacity = ""
       this.written[i] = { t: UNKNOWN, o: UNKNOWN }
     }
+    if (this.end) {
+      this.end.pose.style.transform = ""
+      this.end.written = UNKNOWN
+    }
     if (this.playhead) this.playhead.style.transform = this.playheadWritten = ""
+  }
+
+  // The empty place at the end of the strip, to be posed along with the cards
+  setEnd(slot: HTMLElement | null, pose: HTMLElement | null) {
+    this.end = slot && pose ? { slot, pose, left: 0, written: UNKNOWN } : null
+    this.measure()
   }
 
   setReduced(reduced: boolean) {
@@ -236,6 +256,7 @@ export class RibbonStrip {
   private rewrite() {
     if (!this.js) return
     this.written.forEach((w) => (w.t = w.o = UNKNOWN))
+    if (this.end) this.end.written = UNKNOWN
     this.write(this.strip.scrollLeft)
   }
 
@@ -305,17 +326,20 @@ export class RibbonStrip {
 
   // ---- presses on the strip ----------------------------------------------
   // Fingers and pens are left to the browser, which scrolls the strip
-  // natively (and lets a vertical swipe scroll the page); a mouse drags it.
+  // natively (and lets a vertical swipe scroll the page); a mouse drags it by
+  // its cards. A mouse or a pen on the bare table between and around them is
+  // drawing (see index.tsx), so that press is no business of the strip's:
+  // `grips` is false, and it neither catches nor drags the strip.
 
-  pointerDown(e: PointerEvent) {
+  pointerDown(e: PointerEvent, grips = true) {
     // A press while the strip coasts (thrown, flung, or landing on the
     // spring) catches it, as it would any scroller: the browser stops a fling
     // under a finger, and a mouse stops the spring below. A smooth scroll on
     // its way to a card doesn't count: a tap then still goes where it's aimed.
-    this.caught = this.settle !== null || (this.moving && this.target === null)
+    this.caught = grips && (this.settle !== null || (this.moving && this.target === null))
     this.dragged = false
     this.held = false
-    if (e.pointerType !== "mouse" || e.button !== 0) return
+    if (!grips || e.pointerType !== "mouse" || e.button !== 0) return
     if (this.settle) {
       this.held = true
       this.stopSettle()
@@ -392,6 +416,9 @@ export class RibbonStrip {
     this.lefts = this.slots.map((el) => el.offsetLeft + el.offsetWidth / 2 - half)
     this.step = Math.max(1, this.n > 1 ? this.lefts[1] - this.lefts[0] : 1)
     this.cardW = this.slots[0]?.offsetWidth ?? 0
+    // (On a phone the empty place isn't shown at all, and isn't posed)
+    const end = this.end
+    if (end) end.left = end.slot.offsetWidth ? end.slot.offsetLeft + end.slot.offsetWidth / 2 - half : NaN
     // A resize moves the strip as the browser keeps the card in the middle;
     // that's not the visitor moving it
     if (this.still) this.restX = this.strip.scrollLeft
@@ -583,6 +610,11 @@ export class RibbonStrip {
       const veilEl = this.veils[i]
       if (poseEl && w.t !== t) poseEl.style.transform = w.t = t
       if (veilEl && w.o !== o) veilEl.style.opacity = w.o = o
+    }
+    const end = this.end
+    if (end && !Number.isNaN(end.left)) {
+      const t = this.reduced ? "" : poseTransform(poseAt((end.left - x) / this.step, this.theme).pose)
+      if (end.written !== t) end.pose.style.transform = end.written = t
     }
     if (this.playhead) {
       const span = this.lefts[this.n - 1] - this.lefts[0]
