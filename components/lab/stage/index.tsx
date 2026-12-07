@@ -32,6 +32,9 @@ import styles from "./stage.module.css"
 const STILL_MS = 5000
 const VIDEO_MS = { min: 5000, max: 10000, guess: 9000 }
 const SCREEN_MS = 3000
+// How long a card's video stays on, fading out, once the card stops playing
+// (useLinger in card-face.tsx): stopped for less, it carries on where it was
+const VIDEO_FADE_MS = 300
 // How far a press can wander before it's a drag rather than a tap
 const SLOP = 8
 // How far a mouse or pen must move on the bare table before it's drawing, so
@@ -94,6 +97,37 @@ function clearArea() {
 function halfInView(el: Element) {
   const r = el.getBoundingClientRect()
   return Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 0) >= r.height / 2
+}
+
+// Brings the stage and its buttons into view, if the stage is mostly out of
+// sight or its buttons are: between whatever is pinned to the top of the
+// window and the floating nav, in the middle if they fit, and otherwise with
+// the buttons just clear of the nav
+function bringIntoView(frame: HTMLElement | null, actions: HTMLElement | null) {
+  if (!frame || !actions) return
+  const { top, bottom } = clearArea()
+  const f = laidOut(frame)
+  const a = laidOut(actions)
+  const seen = Math.min(f.bottom, bottom) - Math.max(f.top, top)
+  if (seen >= (f.bottom - f.top) * 0.75 && a.top >= top && a.bottom <= bottom) return
+  // The stage and its buttons together, wherever the buttons are: under it
+  // on a phone, beside it on a wide screen
+  const from = Math.min(f.top, a.top)
+  const height = Math.max(f.bottom, a.bottom) - from
+  const room = bottom - top
+  const to = height <= room ? top + (room - height) / 2 : bottom - height
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  window.scrollBy({ top: from - to, behavior: reduced ? "auto" : "smooth" })
+}
+
+// Where an element sits in the window as laid out, leaving out any transform
+// on it or around it: on arriving at the section, the stage and the page
+// around it are still rising into place, and measured as they look, they'd
+// be put in the wrong place by however far they still have to rise
+function laidOut(el: HTMLElement) {
+  let top = -window.scrollY
+  for (let e: HTMLElement | null = el; e; e = e.offsetParent as HTMLElement | null) top += e.offsetTop
+  return { top, bottom: top + el.offsetHeight }
 }
 
 // Whatever is pinned or floating over a point of the window, if anything
@@ -169,11 +203,92 @@ const Slide = memo(function Slide({
 
 // The quiet round buttons beside the stage's main button, a touch smaller on
 // the narrowest phones so the main button's words still fit on one line. Each
-// answers to a thumb a little beyond its edge (to the middle of the gap to the
-// next). They darken under a mouse only: on a phone a tap would leave them
-// dark.
+// answers to a thumb a little beyond its edge: 8px above and below, and to the
+// middle of the gap to the next (the target is measured from inside the 1px
+// border, so it reaches a pixel further than that). They darken under a mouse
+// only: on a phone a tap would leave them dark.
 const control =
-  "relative flex h-7 w-7 min-[360px]:h-8 min-[360px]:w-8 items-center justify-center rounded-full border border-border bg-background text-muted-foreground transition-colors [-webkit-tap-highlight-color:transparent] before:absolute before:-inset-x-1 before:-inset-y-2 before:content-[''] [@media(hover:hover)]:hover:bg-muted [@media(hover:hover)]:hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+  "relative flex h-7 w-7 min-[360px]:h-8 min-[360px]:w-8 items-center justify-center rounded-full border border-border bg-background text-muted-foreground transition-colors [-webkit-tap-highlight-color:transparent] before:absolute before:-inset-x-[5px] before:-inset-y-[9px] before:content-[''] [@media(hover:hover)]:hover:bg-muted [@media(hover:hover)]:hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+
+// The parts of the stage that change less often than the stage renders (a
+// mouse coming onto it, a press, the piece coming to rest, the push itself)
+// are kept apart and memoised, so each of those renders only what it changes:
+// the work it saves lands in the middle of a push, on the frames it's drawing.
+
+// The caption and the counter, which change only when the piece does
+const Caption = memo(function Caption({ items, current, dir }: { items: CardItem[]; current: number; dir: 1 | -1 }) {
+  const n = items.length
+  return (
+    <div className="flex items-start justify-between gap-4">
+      {/* Every caption is there, one on top of another, with only the
+          current one showing: the space they take is the longest one's at
+          this width, so nothing moves as they change and none is cut short */}
+      <p className="grid min-w-0 text-sm leading-5">
+        {items.map((it, i) => (
+          <span
+            key={it.slug}
+            className={cn("[grid-area:1/1]", i === current ? (dir > 0 ? styles.fromRight : styles.fromLeft) : "invisible")}
+          >
+            {i === current && (
+              <span className="sr-only">
+                {i + 1} of {n}:{" "}
+              </span>
+            )}
+            <span className="font-medium text-foreground">{it.company}</span>
+            <span className="text-muted-foreground"> · {line(it)}</span>
+          </span>
+        ))}
+      </p>
+      <p aria-hidden="true" className="shrink-0 text-xs leading-5 tabular-nums text-muted-foreground">
+        <span className="relative inline-block overflow-hidden align-top text-foreground">
+          <span key={current} className={cn("inline-block", dir > 0 ? styles.countUp : styles.countDown)}>
+            {pad(current + 1)}
+          </span>
+        </span>
+        {" / "}
+        {pad(n)}
+      </p>
+    </div>
+  )
+})
+
+// The main button, which changes with the piece and as it comes to rest
+const Pill = memo(CardActionLink)
+
+// The quiet round buttons, which change only when the stage is paused or
+// played
+const Controls = memo(function Controls({
+  paused,
+  onPause,
+  onStep,
+}: {
+  paused: boolean
+  onPause: () => void
+  onStep: (dir: 1 | -1) => void
+}) {
+  return (
+    <div className="flex items-center gap-2">
+      <button
+        type="button"
+        onClick={onPause}
+        aria-label={paused ? "Play" : "Pause"}
+        className={cn(control, "motion-reduce:hidden")}
+      >
+        {paused ? (
+          <Play aria-hidden="true" className="h-3 w-3 fill-current" />
+        ) : (
+          <Pause aria-hidden="true" className="h-3 w-3 fill-current" />
+        )}
+      </button>
+      <button type="button" onClick={() => onStep(-1)} aria-label="Previous" className={control}>
+        <ArrowLeft aria-hidden="true" className="h-4 w-4" />
+      </button>
+      <button type="button" onClick={() => onStep(1)} aria-label="Next" className={control}>
+        <ArrowRight aria-hidden="true" className="h-4 w-4" />
+      </button>
+    </div>
+  )
+})
 
 // The Stage: one piece at a time, big, on a dotted table, with an index of
 // everything, like ch.sh. The pieces push across inside the stage's frame
@@ -204,6 +319,10 @@ export default function StageConcept({ items }: { items: CardItem[] }) {
   // click, and one at the end of a line drawn on the table isn't one either
   const suppressUntil = useRef(0)
   const drewAt = useRef(0)
+  // The piece that filled most of the frame when a finger or the mouse went
+  // down on it. A tap mid-push opens that one, the one it landed on, not the
+  // one that's taken its place by the time the finger lifts.
+  const pressedOn = useRef<number | null>(null)
   // Set while the stage changes in a way nobody needs telling about: moving
   // on by itself, or showing a row a mouse or keyboard focus is resting on
   // (the row itself is what gets read out)
@@ -233,6 +352,9 @@ export default function StageConcept({ items }: { items: CardItem[] }) {
   const [paused, setPaused] = useState(false)
   const [appeared, setAppeared] = useState(false)
   const [risen, setRisen] = useState(false)
+  // A line being drawn on the table right now (it's only counted once it's
+  // finished)
+  const [inking, setInking] = useState(false)
   const reduced = usePrefersReducedMotion()
   const doodles = useDoodles(tableRef, canvasRef)
 
@@ -390,12 +512,61 @@ export default function StageConcept({ items }: { items: CardItem[] }) {
 
   // ---- pointers on the stage ---------------------------------------------
 
+  // Lets go of whatever a finger had started on the stage as if it had
+  // stopped there, so the stage settles back (or on, if it had already been
+  // pulled most of the way)
+  const letGo = useCallback(() => {
+    const g = gesture.current
+    if (!g) return
+    gesture.current = null
+    pressedOn.current = null
+    setHolding(false)
+    if (g.kind === "drag") {
+      suppressUntil.current = performance.now() + 400
+      engineRef.current?.release(0)
+    }
+  }, [])
+
+  // The fingers on the page right now, wherever they are. A second one makes
+  // it a pinch, which zooms the page, or a two-finger touch, and never a
+  // swipe: the stage lets go of what the first had started, and takes no
+  // new hold until they're all lifted. Watched on the whole window, since a
+  // pinch's second finger needn't land on the stage, and the first one's
+  // place on the page jumps about as the page zooms.
+  const fingers = useRef(new Set<number>())
+  useEffect(() => {
+    const on = fingers.current
+    const down = (e: PointerEvent) => {
+      if (e.pointerType !== "touch") return
+      // The first finger of a new touch: any left over from the last one (a
+      // lift the page never heard of) is forgotten
+      if (e.isPrimary) on.clear()
+      on.add(e.pointerId)
+      if (on.size > 1) letGo()
+    }
+    const up = (e: PointerEvent) => {
+      on.delete(e.pointerId)
+    }
+    window.addEventListener("pointerdown", down, true)
+    window.addEventListener("pointerup", up, true)
+    window.addEventListener("pointercancel", up, true)
+    return () => {
+      window.removeEventListener("pointerdown", down, true)
+      window.removeEventListener("pointerup", up, true)
+      window.removeEventListener("pointercancel", up, true)
+    }
+  }, [letGo])
+
   const onPointerDown = (e: React.PointerEvent<HTMLAnchorElement>) => {
-    if ((e.pointerType === "mouse" && e.button !== 0) || gesture.current) return
+    if (e.pointerType === "mouse" && e.button !== 0) return
+    // Not a finger joining a pinch (see above). A press left over from a
+    // mouse let go off the stage is simply replaced.
+    if (fingers.current.size > 1) return
     // A press doesn't stop a stage that's moving: it may be the start of a
     // scroll (which would leave the push to fall back halfway) or a tap. It
     // takes hold once it's clearly a sideways drag.
     gesture.current = { id: e.pointerId, x: e.clientX, y: e.clientY, kind: "pending", samples: [] }
+    pressedOn.current = engineRef.current?.shown ?? null
     setHolding(true)
   }
 
@@ -408,6 +579,7 @@ export default function StageConcept({ items }: { items: CardItem[] }) {
     if (g.kind === "pending") {
       if (Math.abs(dx) > SLOP && Math.abs(dx) > Math.abs(dy)) {
         g.kind = "drag"
+        pressedOn.current = null
         // Measured from here on, so the stage doesn't jump by the slop
         g.x += Math.sign(dx) * SLOP
         e.currentTarget.setPointerCapture(e.pointerId)
@@ -415,6 +587,7 @@ export default function StageConcept({ items }: { items: CardItem[] }) {
       } else if (Math.abs(dy) > 10) {
         // It's the page being scrolled (or, with a mouse, not a click)
         gesture.current = null
+        pressedOn.current = null
         setHolding(false)
         if (e.pointerType === "mouse") suppressUntil.current = performance.now() + 1000
         return
@@ -431,6 +604,7 @@ export default function StageConcept({ items }: { items: CardItem[] }) {
     const g = gesture.current
     if (!g || g.id !== e.pointerId) return
     gesture.current = null
+    if (cancelled) pressedOn.current = null
     setHolding(false)
     if (g.kind !== "drag") return
     suppressUntil.current = performance.now() + 400
@@ -452,17 +626,19 @@ export default function StageConcept({ items }: { items: CardItem[] }) {
   }
 
   const onStageClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    const pressed = pressedOn.current
+    pressedOn.current = null
     if (performance.now() < suppressUntil.current) {
       e.preventDefault()
       return
     }
-    // Tapped mid-push: the tap is for the piece that fills most of the frame,
-    // which is the one on its way out until it's half gone, not the one the
-    // link has moved on to. (Enter on the link always means what its label
-    // says.)
+    // Tapped mid-push: the tap is for the piece that filled most of the frame
+    // when it landed, which is the one on its way out until it's half gone,
+    // not the one the link has moved on to. (Enter on the link always means
+    // what its label says.)
     const engine = engineRef.current
     if (!engine || e.detail === 0) return
-    const shown = engine.shown
+    const shown = pressed ?? engine.shown
     if (shown === engine.current) return
     e.preventDefault()
     open(itemsRef.current[shown], e.metaKey || e.ctrlKey || e.shiftKey)
@@ -487,6 +663,7 @@ export default function StageConcept({ items }: { items: CardItem[] }) {
     if (!m.drawing) {
       if (Math.hypot(e.clientX - m.x, e.clientY - m.y) < MARK_SLOP) return
       m.drawing = true
+      setInking(true)
       doodles.begin(m.down)
     }
     doodles.extend(e.nativeEvent)
@@ -498,6 +675,7 @@ export default function StageConcept({ items }: { items: CardItem[] }) {
     mark.current = null
     if (!m.drawing) return
     doodles.end()
+    setInking(false)
     drewAt.current = performance.now()
   }
 
@@ -510,6 +688,11 @@ export default function StageConcept({ items }: { items: CardItem[] }) {
     e.preventDefault()
     engineRef.current?.next(e.key === "ArrowRight" ? 1 : -1)
   }
+
+  // The round buttons' doings, the same from one render to the next so the
+  // buttons needn't render again
+  const togglePause = useCallback(() => setPaused((p) => !p), [])
+  const step = useCallback((d: 1 | -1) => engineRef.current?.next(d), [])
 
   // Keyboard focus anywhere in the stage or the index holds the stage still
   // (focus from a click or a tap doesn't count: that's what hover and holding
@@ -540,34 +723,72 @@ export default function StageConcept({ items }: { items: CardItem[] }) {
     quiet.current = false
   }, [])
 
-  // A tap on a row also brings the stage into view, if it's mostly out of
-  // sight or its buttons are: the piece and its buttons between whatever is
-  // pinned to the top of the window and the floating nav, in the middle if
-  // they fit, and otherwise with the buttons just clear of the nav
+  // A tap on a row also brings the stage into view
   const tapFromIndex = useCallback(
     (i: number) => {
       showFromIndex(i, true)
-      const frame = frameRef.current
-      const actions = actionsRef.current
-      if (!frame || !actions) return
-      const { top, bottom } = clearArea()
-      const f = frame.getBoundingClientRect()
-      const a = actions.getBoundingClientRect()
-      const seen = Math.min(f.bottom, bottom) - Math.max(f.top, top)
-      if (seen >= f.height * 0.75 && a.top >= top && a.bottom <= bottom) return
-      const height = a.bottom - f.top
-      const room = bottom - top
-      const to = height <= room ? top + (room - height) / 2 : bottom - height
-      window.scrollBy({ top: f.top - to, behavior: reduced ? "auto" : "smooth" })
+      bringIntoView(frameRef.current, actionsRef.current)
     },
-    [showFromIndex, reduced],
+    [showFromIndex],
   )
+
+  // Arriving by the section's link (#work, where every link in the lab goes),
+  // the browser puts the section's heading at the top of the window, which on
+  // a phone leaves the caption under the floating nav and the buttons below
+  // the window. Once it has, the stage and its buttons are brought into view
+  // instead, as long as the page is still where the link put it: not
+  // scrolled since, nor put back where someone had scrolled to on coming
+  // back to the page.
+  useEffect(() => {
+    const section = document.getElementById("work")
+    if (window.location.hash !== "#work" || !section || !section.contains(frameRef.current)) return
+    let raf = 0
+    const place = () => {
+      // The heading at its scroll margin, give or take the 16px the section
+      // rises into place by (the link lines up the section as it looks then)
+      const margin = parseFloat(getComputedStyle(section).scrollMarginTop) || 0
+      const off = laidOut(section).top - margin
+      if (off >= -24 && off <= 2) bringIntoView(frameRef.current, actionsRef.current)
+    }
+    // After the page has loaded (the browser keeps the heading in place until
+    // then) and a frame has gone out
+    const go = () => (raf = requestAnimationFrame(() => (raf = requestAnimationFrame(place))))
+    if (document.readyState === "complete") go()
+    else window.addEventListener("load", go, { once: true })
+    return () => {
+      cancelAnimationFrame(raf)
+      window.removeEventListener("load", go)
+    }
+  }, [])
+
+  const live = !reduced && appeared && inView && tabVisible && !paused
+
+  // When the piece on stage plays again after it was stopped (scrolled away,
+  // paused, or in a tab that was hidden), its motion starts again from the
+  // beginning: its video is put back from the start, its screens go back to
+  // the first. The line starts again with it, so the stage still waits for the
+  // whole of its motion before moving on. (A video stopped for less time than
+  // it takes to fade out carries on where it was, and so does the line.)
+  const stoppedAt = useRef<number | null>(null)
+  const wasLive = useRef(false)
+  useEffect(() => {
+    if (!live) {
+      if (wasLive.current) stoppedAt.current = performance.now()
+      wasLive.current = false
+      return
+    }
+    wasLive.current = true
+    const at = stoppedAt.current
+    stoppedAt.current = null
+    if (at === null) return
+    const carriesOn = Boolean(itemsRef.current[resting]?.card?.video) && performance.now() - at < VIDEO_FADE_MS
+    if (!carriesOn) setCycle((c) => c + 1)
+  }, [live, resting])
 
   const item = items[current]
   if (!item) return null
 
   const action = cardAction(item)
-  const live = !reduced && appeared && inView && tabVisible && !paused
   // Moves on by itself only while nobody's looking at it closely
   const running = live && risen && settled !== null && !hovering && !holding && !keyboard && n > 1
   // The piece that was at rest carries on playing as it's pushed out, rather
@@ -602,7 +823,9 @@ export default function StageConcept({ items }: { items: CardItem[] }) {
       )}
     >
       {/* The table: a layer behind the stage, and on a wide screen behind
-          the index too. What's drawn on it goes on the canvas. */}
+          the index too. What's drawn on it goes on the canvas. A finger on
+          it scrolls the page up and down, and two pinch to zoom; sideways
+          is left to a pen to draw. */}
       <div
         ref={tableRef}
         aria-hidden="true"
@@ -611,9 +834,16 @@ export default function StageConcept({ items }: { items: CardItem[] }) {
         onPointerUp={onTableUp}
         onPointerCancel={onTableUp}
         onLostPointerCapture={onTableUp}
-        className={cn("-z-10 touch-pan-y border-y border-border", styles.table, dotGrid)}
+        className={cn("-z-10 touch-pan-y touch-pinch-zoom border-y border-border", styles.table, dotGrid)}
       >
-        <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full" />
+        {/* Not there at all until something is drawn: even empty, a canvas
+            the size of the table costs a few milliseconds of every frame
+            the page draws, as when the stage moves, handing its picture to
+            the compositor again */}
+        <canvas
+          ref={canvasRef}
+          className={cn("pointer-events-none absolute inset-0 h-full w-full", !doodles.count && !inking && "hidden")}
+        />
       </div>
 
       <div data-hold className={styles.stageArea}>
@@ -633,8 +863,10 @@ export default function StageConcept({ items }: { items: CardItem[] }) {
             onPointerCancel={(e) => endGesture(e, true)}
             onDragStart={(e) => e.preventDefault()}
             onClick={onStageClick}
+            // Up and down scrolls the page and a pinch zooms it, as anywhere
+            // else; only sideways is the stage's
             className={cn(
-              "group relative block cursor-pointer touch-pan-y select-none rounded-[5.5%/4.4%] outline-none [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none]",
+              "group relative block cursor-pointer touch-pan-y touch-pinch-zoom select-none rounded-[5.5%/4.4%] outline-none [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none]",
               "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background",
               holding && "cursor-grabbing",
             )}
@@ -674,7 +906,13 @@ export default function StageConcept({ items }: { items: CardItem[] }) {
               settled === null && "opacity-0",
             )}
             style={{ animationDuration: `${dwell}ms`, animationPlayState: running ? "running" : "paused" }}
-            onAnimationEnd={() => {
+            onAnimationEnd={(e) => {
+              // Only the line running out moves the stage on. Chrome can also
+              // end it with no time elapsed, when it's set going from the
+              // start during a scroll: it slips back to before its own start
+              // for a frame, then starts again. Taken as the end, that would
+              // skip the first piece just as the stage scrolls into view.
+              if (e.elapsedTime === 0) return
               quiet.current = true
               engineRef.current?.next(1)
               quiet.current = false
@@ -684,40 +922,7 @@ export default function StageConcept({ items }: { items: CardItem[] }) {
       </div>
 
       <div data-hold className={cn(styles.info, !appeared ? styles.waiting : !risen && styles.riseLate)}>
-        <div className="flex items-start justify-between gap-4">
-          {/* Every caption is there, one on top of another, with only the
-              current one showing: the space they take is the longest one's
-              at this width, so nothing moves as they change and none is cut
-              short */}
-          <p className="grid min-w-0 text-sm leading-5">
-            {items.map((it, i) => (
-              <span
-                key={it.slug}
-                className={cn(
-                  "[grid-area:1/1]",
-                  i === current ? (dir > 0 ? styles.fromRight : styles.fromLeft) : "invisible",
-                )}
-              >
-                {i === current && (
-                  <span className="sr-only">
-                    {i + 1} of {n}:{" "}
-                  </span>
-                )}
-                <span className="font-medium text-foreground">{it.company}</span>
-                <span className="text-muted-foreground"> · {line(it)}</span>
-              </span>
-            ))}
-          </p>
-          <p aria-hidden="true" className="shrink-0 text-xs leading-5 tabular-nums text-muted-foreground">
-            <span className="relative inline-block overflow-hidden align-top text-foreground">
-              <span key={current} className={cn("inline-block", dir > 0 ? styles.countUp : styles.countDown)}>
-                {pad(current + 1)}
-              </span>
-            </span>
-            {" / "}
-            {pad(n)}
-          </p>
-        </div>
+        <Caption items={items} current={current} dir={dir} />
 
         <div ref={actionsRef} className="mt-3 flex items-center justify-between gap-3">
           {/* Swapping the animation's name restarts it without replacing the
@@ -727,32 +932,18 @@ export default function StageConcept({ items }: { items: CardItem[] }) {
                 for a download) while it's faded out, so the change isn't
                 animated: a colour fade would repaint it every frame for
                 nothing */}
-            <CardActionLink
+            {/* Ringed for keyboard focus like the buttons beside it: the
+                browser's own thin outline is lost on a black or white pill */}
+            <Pill
               item={item}
               draggable={false}
-              className={cn("whitespace-nowrap", settled === null && "transition-none")}
+              className={cn(
+                "whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                settled === null && "transition-none",
+              )}
             />
           </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setPaused((p) => !p)}
-              aria-label={paused ? "Play" : "Pause"}
-              className={cn(control, "motion-reduce:hidden")}
-            >
-              {paused ? (
-                <Play aria-hidden="true" className="h-3 w-3 fill-current" />
-              ) : (
-                <Pause aria-hidden="true" className="h-3 w-3 fill-current" />
-              )}
-            </button>
-            <button type="button" onClick={() => engineRef.current?.next(-1)} aria-label="Previous" className={control}>
-              <ArrowLeft aria-hidden="true" className="h-4 w-4" />
-            </button>
-            <button type="button" onClick={() => engineRef.current?.next(1)} aria-label="Next" className={control}>
-              <ArrowRight aria-hidden="true" className="h-4 w-4" />
-            </button>
-          </div>
+          <Controls paused={paused} onPause={togglePause} onStep={step} />
         </div>
 
         {/* Where the stage went, read out when someone moves it, never when
@@ -760,10 +951,6 @@ export default function StageConcept({ items }: { items: CardItem[] }) {
         <p aria-live="polite" aria-atomic="true" className="sr-only">
           {said && <span key={said.n}>{said.text}</span>}
         </p>
-      </div>
-
-      <div className={styles.tools}>
-        <StageTools doodles={doodles} />
       </div>
 
       <StageIndex
@@ -774,6 +961,13 @@ export default function StageConcept({ items }: { items: CardItem[] }) {
         onTap={tapFromIndex}
         onGo={rememberFromIndex}
       />
+
+      {/* After the index in the tab order, though it sits under the stage
+          (its place is the grid's): the pens are a toy for a mouse or a pen,
+          so a keyboard gets to the work first */}
+      <div className={styles.tools}>
+        <StageTools doodles={doodles} />
+      </div>
     </div>
   )
 }

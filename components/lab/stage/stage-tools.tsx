@@ -1,5 +1,6 @@
 "use client"
 
+import { memo } from "react"
 import { Pencil, Trash2, Undo2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { INKS, type useDoodles } from "@/components/work/doodles"
@@ -14,7 +15,7 @@ const tool =
 // take a line back or rub the lot out. They're only there on a screen wide
 // enough to have table to draw on, and only where something can draw, or once
 // there's a drawing to remove.
-export default function StageTools({ doodles }: { doodles: Doodles }) {
+function StageTools({ doodles }: { doodles: Doodles }) {
   const drawn = doodles.count > 0 || doodles.canUndo
   return (
     <div
@@ -64,3 +65,10 @@ export default function StageTools({ doodles }: { doodles: Doodles }) {
     </div>
   )
 }
+
+// What the pens use from the drawing. The hook hands back a new object every
+// time the stage renders, though nothing in it has changed, so the pens
+// compare what's in it instead, and render again only when one of these does.
+const USED = ["count", "canUndo", "ink", "setInk", "undo", "clear"] as const
+
+export default memo(StageTools, (a, b) => USED.every((k) => a.doodles[k] === b.doodles[k]))
