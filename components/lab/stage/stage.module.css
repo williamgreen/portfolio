@@ -1,0 +1,304 @@
+/* The stage's layout and its own motion. Everything that moves here animates
+   transform and opacity only, so the browser can run it on the compositor
+   without laying out or repainting anything.
+
+   The entrances below hold their first frame through any delay ("backwards")
+   but not their last once they've finished: their last frame is the element's
+   own look anyway, and an animation that's over but still holding it keeps its
+   element on a compositor layer of its own for good (seven rows, the caption,
+   the counter...), which every frame of every push then pays for. */
+
+/* ---- Layout -------------------------------------------------------------
+
+   The dotted table runs the whole width of the page. On a phone or a tablet
+   the stage sits on it with its caption and buttons under it, and the index
+   follows on the page below. On a wide screen the index lies on the table
+   too, beside the stage, with the caption and buttons above it, so a row a
+   mouse rests on always shows its piece in view. One grid does both, with
+   the table as a layer behind whichever rows it covers. */
+.layout {
+  /* The stage's width: the page's column, as long as the window is tall
+     enough for the whole piece and its buttons to be in view at once (and
+     smaller on short screens, such as a phone on its side) */
+  --stage-w: min(100%, max(280px, calc((100vh - 224px) * 0.8)));
+  --stage-w: min(100%, max(280px, calc((100svh - 224px) * 0.8)));
+  display: grid;
+  /* The page's column (672px less its 24px sides) in the middle */
+  grid-template-columns: minmax(1.5rem, 1fr) minmax(0, 39rem) minmax(1.5rem, 1fr);
+  grid-template-areas:
+    ". stage ."
+    ". info ."
+    ". tools ."
+    ". index .";
+}
+
+.table {
+  position: relative;
+  grid-column: 1 / -1;
+  grid-row: 1 / 4;
+}
+
+.stageArea,
+.info,
+.tools {
+  width: var(--stage-w);
+  justify-self: center;
+}
+.stageArea {
+  grid-area: stage;
+  padding-top: 1.5rem;
+}
+.info {
+  grid-area: info;
+  padding-top: 0.75rem;
+  padding-bottom: 1.5rem;
+}
+/* A phone has no bare table to draw on */
+.tools {
+  grid-area: tools;
+  display: none;
+}
+.index {
+  grid-area: index;
+  margin-top: 2rem;
+}
+
+@media (min-width: 640px) {
+  .stageArea {
+    padding-top: 3rem;
+  }
+  .info {
+    padding-bottom: 0;
+  }
+  /* Always the same height, whether its pens are showing or not */
+  .tools {
+    display: block;
+    height: 2.25rem;
+    margin-block: 1.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .layout {
+    /* As big as fits the window's height, within limits */
+    --stage-w: min(540px, max(320px, calc((100vh - 240px) * 0.8)));
+    --stage-w: min(540px, max(320px, calc((100svh - 240px) * 0.8)));
+    grid-template-columns: minmax(1.5rem, 1fr) var(--stage-w) 4rem minmax(0, 30rem) minmax(1.5rem, 1fr);
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas:
+      ". stage . info ."
+      ". stage . index ."
+      ". tools . . .";
+  }
+  .info {
+    width: auto;
+    justify-self: stretch;
+    padding-top: 3rem;
+  }
+  /* Its foot level with the foot of the piece (the progress line under the
+     piece is 14px) */
+  .index {
+    align-self: end;
+    margin-top: 1.5rem;
+    margin-bottom: 14px;
+  }
+}
+
+/* A pencil over the bare table, where a mouse or a pen draws */
+@media (min-width: 640px) and (hover: hover) and (pointer: fine) {
+  .table {
+    cursor:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='white' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z'/%3E%3Cpath d='m15 5 4 4'/%3E%3C/svg%3E")
+        2 22,
+      crosshair;
+  }
+}
+
+/* Pieces out of the frame hold still: no video, nothing fading or turning.
+   When a piece has slid out, its video stops at once rather than fading out
+   unseen (a fade would repaint the strip every frame for nothing). */
+.track [data-off] video {
+  display: none;
+}
+.track [data-off] * {
+  transition: none !important;
+  animation: none !important;
+}
+
+/* First appearance: the stage rises into place, once */
+.waiting {
+  opacity: 0;
+}
+.rise {
+  animation: rise 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+/* The words and buttons under it follow a beat later */
+.riseLate {
+  animation: rise-small 700ms cubic-bezier(0.22, 1, 0.36, 1) 160ms both;
+}
+
+/* The index's rows fade up one after another, once */
+.rowIn {
+  animation: row-in 520ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+/* The index's marker only fades: its position is its own inline transform,
+   which a transform keyframe would override */
+.markerIn {
+  animation: fade-in 520ms ease-out backwards;
+}
+
+/* The progress line: its own animation is the stage's timer (the stage moves
+   on when it ends), so pausing the line pauses the stage */
+.progress {
+  animation-name: fill;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+  transform-origin: left center;
+}
+
+/* The caption comes in from the side the piece did */
+.fromRight {
+  animation: from-right 480ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.fromLeft {
+  animation: from-left 480ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+/* The button under it changes a moment later. Two copies under different
+   names, so switching between them restarts the fade without replacing the
+   button (which would drop keyboard focus from it). */
+.fadeIn {
+  animation: fade-in 420ms ease-out 120ms backwards;
+}
+.fadeInB {
+  animation: fade-in-b 420ms ease-out 120ms backwards;
+}
+
+/* The counter's number rolls up (forwards) or down (backwards) */
+.countUp {
+  animation: count-up 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.countDown {
+  animation: count-down 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 48px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes rise-small {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes from-right {
+  from {
+    opacity: 0;
+    transform: translate3d(10px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes from-left {
+  from {
+    opacity: 0;
+    transform: translate3d(-10px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fade-in-b {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes count-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 70%, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes count-down {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -70%, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .waiting {
+    opacity: 1;
+  }
+  .rise,
+  .riseLate,
+  .rowIn,
+  .markerIn,
+  .fromRight,
+  .fromLeft,
+  .fadeIn,
+  .fadeInB,
+  .countUp,
+  .countDown {
+    animation: none;
+  }
+}
