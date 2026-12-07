@@ -219,16 +219,29 @@ export class DeskEngine {
   private last = 0
   private topZ = 0
   private dropping = false
+  // Swept into the little pile in the corner while someone draws on a phone
+  private piled = false
   // What was last written to each card's style, so unchanged values aren't
   // written again
-  private written: { t: string; o: string; z: string; st: string; so: string; sv: string; tt: string; to: string }[]
+  private written: {
+    t: string
+    o: string
+    z: string
+    pe: string
+    st: string
+    so: string
+    sv: string
+    tt: string
+    to: string
+    tpe: string
+  }[]
 
   constructor(els: DeskEls[], cb: DeskCallbacks) {
     this.n = els.length
     this.els = els
     this.cb = cb
     this.bodies = els.map(() => body())
-    this.written = els.map(() => ({ t: "", o: "", z: "", st: "", so: "", sv: "", tt: "", to: "" }))
+    this.written = els.map(() => ({ t: "", o: "", z: "", pe: "", st: "", so: "", sv: "", tt: "", to: "", tpe: "" }))
   }
 
   // ---- reading -------------------------------------------------------------
@@ -270,6 +283,26 @@ export class DeskEngine {
 
   setReduced(reduced: boolean) {
     this.reduced = reduced
+  }
+
+  // Swept into the pile (or back out of it). The icon packs' download tags are
+  // out of reach, for pointers, the keyboard and screen readers alike, until
+  // the cards come back. Set here rather than through React, so putting the
+  // pen down or picking it up doesn't draw all seven cards again.
+  setPiled(on: boolean) {
+    if (this.piled === on) return
+    this.piled = on
+    for (const el of this.els) {
+      if (!el.tag) continue
+      if (on) {
+        el.tag.tabIndex = -1
+        el.tag.setAttribute("aria-hidden", "true")
+      } else {
+        el.tag.removeAttribute("tabindex")
+        el.tag.removeAttribute("aria-hidden")
+      }
+    }
+    this.renderAll()
   }
 
   // Stacks the cards in this order, bottom first
@@ -863,6 +896,12 @@ export class DeskEngine {
     if (w.o !== o) el.card.style.opacity = w.o = o
     const z = String(b.z)
     if (w.z !== z) el.card.style.zIndex = w.z = z
+    // Out of reach until it starts to drop in (its CSS starts it so): before
+    // then the table looks empty, so nothing on it should take a press, a
+    // click or a hover
+    const shown = b.alpha > 0
+    const pe = shown ? "auto" : "none"
+    if (w.pe !== pe) el.card.style.pointerEvents = w.pe = pe
 
     if (el.shadow) {
       // The lifted shadow fades in as the card rises; tossed higher than
@@ -898,6 +937,11 @@ export class DeskEngine {
       const fade = clamp((b.s - TAG_FADE[0]) / (TAG_FADE[1] - TAG_FADE[0]), 0, 1)
       const to = fade >= 1 ? "1" : fade.toFixed(3)
       if (w.to !== to) el.tag.style.opacity = w.to = to
+      // It takes presses once its card is there, and not while it's piled up.
+      // (It's a link of its own, so it says so itself rather than going by
+      // its card's.)
+      const tpe = shown && !this.piled ? "auto" : "none"
+      if (w.tpe !== tpe) el.tag.style.pointerEvents = w.tpe = tpe
     }
   }
 }

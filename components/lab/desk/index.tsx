@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { startTransition, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { Check, LayoutGrid, Pencil, Shuffle, Trash2, Undo2, type LucideIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { type CardItem } from "@/components/work/card-face"
@@ -28,16 +28,25 @@ const SLOP: Record<string, number> = { mouse: 4, pen: 5, touch: 8 }
 // How far a mouse has to move on the bare table before it starts drawing
 // (outside Draw), so a stray click leaves no mark
 const DRAW_SLOP = 3
-// A finger resting on a card this long picks it up
-const HOLD_MS = 260
+// A finger resting on a card this long picks it up: as long as a long press
+// takes anywhere else, so a thumb that rests a moment before scrolling on
+// scrolls the page rather than moving a card
+const HOLD_MS = 400
 // ...and one held still much longer than that, then let go, was a pick-up
 // that changed its mind, not a tap, so it doesn't open the card
 const LONG_PRESS_MS = 650
+// A finger that lands this soon after the page last scrolled is catching a
+// fling, not reaching for a card, so resting there doesn't pick one up
+const FLING_MS = 300
 // A mouse resting on a card this long makes it the one that plays
 const HOVER_MS = 140
 // The drop-in waits this long after the page loads, so it doesn't land while
 // the section itself is still fading in
 const SETTLE_MS = 700
+// A desk with this much of the table under its tools on the first screen
+// (px) has its cards dropped in once the page has settled, rather than
+// sitting there empty at the bottom of it
+const ON_SCREEN = 48
 // A card that's come to rest waits this long before it starts playing, so
 // starting its video doesn't land in the same frame as its last move
 const REST_MS = 150
@@ -46,6 +55,10 @@ const REST_MS = 150
 const PENCIL_CURSOR = `url("data:image/svg+xml,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="white" stroke="black" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>',
 )}") 2 22, crosshair`
+
+// A tool greys under a mouse. Only under a mouse: on a touch screen the hover
+// sticks after a tap, and would leave the tool looking pressed.
+const TOOL_HOVER = "[@media(hover:hover)]:hover:bg-muted [@media(hover:hover)]:hover:text-foreground"
 
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect
 
@@ -98,7 +111,13 @@ interface PileGesture {
   sy: number
 }
 
-type Gesture = CardGesture | DrawGesture | PileGesture
+// A finger on the table before the cards have dropped in. If it lets go
+// without the page taking it over to scroll, it was a tap, which drops them in.
+interface WakeGesture {
+  kind: "wake"
+}
+
+type Gesture = CardGesture | DrawGesture | PileGesture | WakeGesture
 
 // Where the cards were before they were piled up for drawing
 interface Stash {
@@ -163,6 +182,8 @@ export default function DeskConcept({ items }: { items: CardItem[] }) {
   const dropTimer = useRef(0)
   const dropStarted = useRef(false)
   const mountedAt = useRef(0)
+  // When the page last scrolled (performance.now ms)
+  const lastScroll = useRef(-Infinity)
   // Drawing, for code that runs outside a render (resizes, timers)
   const drawRef = useRef(false)
   // Whether the open piece was opened from the desk, so focus can come back to
@@ -258,6 +279,7 @@ export default function DeskConcept({ items }: { items: CardItem[] }) {
     }
     const { poses, order } = pilePoses(items, size, stash.current.stack)
     engine.raise(order[order.length - 1])
+    engine.setPiled(true)
     pending.current = null
     setPiled(true)
     if (!dropStarted.current) drop()
@@ -272,6 +294,7 @@ export default function DeskConcept({ items }: { items: CardItem[] }) {
     const from = stash.current
     stash.current = null
     setPiled(false)
+    engine?.setPiled(false)
     if (!engine || !size || !from) return
     arrangement.current = from.arrangement
     const { poses, stack } = rearrange(from, size)
@@ -370,12 +393,17 @@ export default function DeskConcept({ items }: { items: CardItem[] }) {
     ro.observe(table)
     if (stripRef.current) ro.observe(stripRef.current)
 
-    // While a finger holds a card, the page mustn't scroll under it. React's
-    // touch listeners can't stop that (they're passive), so this one is added
-    // by hand, and only to the cards: a swipe over the bare table never waits
-    // for it.
+    // While a finger holds a card, the page mustn't scroll under it, nor
+    // while it's drawing (then a drag from the cards piled in the corner
+    // draws). React's touch listeners can't stop that (they're passive), so
+    // this one is added by hand, and only to the cards: a swipe over the bare
+    // table never waits for it.
     const holdStill = (e: TouchEvent) => {
       if (!e.cancelable) return
+      if (drawRef.current) {
+        e.preventDefault()
+        return
+      }
       for (const g of gestures.current.values()) {
         if (g.kind === "card" && g.state === "held") {
           e.preventDefault()
@@ -418,9 +446,31 @@ export default function DeskConcept({ items }: { items: CardItem[] }) {
     })
     io.observe(table)
     dropIo.observe(table)
+
+    // A desk at the bottom of the page's first screen, as on most laptops,
+    // has its cards dropped in once the page has settled (the section rises
+    // into place as it fades in), rather than sitting there empty, its tools
+    // over bare dots. Not when all that shows there is the strip along its
+    // top with the tools, as on a tall phone: that reads as the top of the
+    // section, and the cards drop in as it comes up the screen, where they're
+    // seen landing.
+    const firstScreen = window.setTimeout(
+      () => {
+        const r = table.getBoundingClientRect()
+        const strip = stripRef.current?.offsetHeight ?? 52
+        // How much of the table under the tools is on the first screen, and
+        // on screen now (none, if it's been scrolled out of sight since)
+        const first = window.innerHeight - (r.top + window.scrollY) - strip
+        const now = Math.min(window.innerHeight, r.bottom) - Math.max(0, r.top) - strip
+        if (first >= ON_SCREEN && now >= ON_SCREEN) drop()
+      },
+      Math.max(0, SETTLE_MS - (performance.now() - mountedAt.current)),
+    )
+
     return () => {
       io.disconnect()
       dropIo.disconnect()
+      window.clearTimeout(firstScreen)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -435,23 +485,40 @@ export default function DeskConcept({ items }: { items: CardItem[] }) {
     [],
   )
 
+  // When the page last scrolled, so a finger that lands while it's still
+  // gliding can be told from one reaching for a card
+  useEffect(() => {
+    const onScroll = () => {
+      lastScroll.current = performance.now()
+    }
+    window.addEventListener("scroll", onScroll, { passive: true })
+    return () => window.removeEventListener("scroll", onScroll)
+  }, [])
+
   // ---- drawing ---------------------------------------------------------------
 
   const setDrawing = (on: boolean) => {
     if (toolbarRef.current?.contains(document.activeElement)) refocus.current = on ? "done" : "draw"
     drawRef.current = on
-    setDrawMode(on)
     const size = sizeRef.current
-    // On a phone the cards are put out of the way, and come back after
-    if (on && size && deskClass(size) === "narrow") pileUp()
-    if (!on && stash.current) unpile()
+    // The cards set off at once (the engine moves them); the tools and the
+    // hint are drawn again as a transition, which React fits in between
+    // frames, so swapping them doesn't hold up the cards' first frames
+    startTransition(() => {
+      setDrawMode(on)
+      // On a phone the cards are put out of the way, and come back after
+      if (on && size && deskClass(size) === "narrow") pileUp()
+      if (!on && stash.current) unpile()
+    })
   }
 
-  useEffect(() => {
+  // (Before the page is painted, so focus never drops out of the toolbar for
+  // a frame)
+  useIsomorphicLayoutEffect(() => {
     const to = refocus.current
     refocus.current = null
-    if (to === "done") doneButton.current?.focus()
-    else if (to === "draw") drawButton.current?.focus()
+    if (to === "done") doneButton.current?.focus({ preventScroll: true })
+    else if (to === "draw") drawButton.current?.focus({ preventScroll: true })
   }, [drawMode])
 
   // Escape puts the pen down, wherever focus is, unless a piece is open (then
@@ -497,6 +564,10 @@ export default function DeskConcept({ items }: { items: CardItem[] }) {
   // makes sure the second, landing on the dimmed page behind it, doesn't
   // close it again.)
   const open = (i: number) => {
+    // Opened before the cards have dropped in (by a screen reader, or voice
+    // control): they drop in behind the sheet, so it doesn't close onto an
+    // empty desk
+    if (!dropStarted.current) drop()
     openedFromDesk.current = true
     setViewer(i)
   }
@@ -529,6 +600,17 @@ export default function DeskConcept({ items }: { items: CardItem[] }) {
     const engine = engineRef.current
     const table = tableRef.current
     if (!engine || !table) return
+
+    // The cards haven't dropped in yet, so the table looks empty (and they're
+    // out of reach). A press there drops them in, rather than starting a line.
+    // A finger has to show it's a tap first: one that moves on is scrolling
+    // the page, and the cards then drop in once the desk is well into view,
+    // where they can be seen landing.
+    if (!dropStarted.current) {
+      if (e.pointerType === "touch") gestures.current.set(e.pointerId, { kind: "wake" })
+      else drop()
+      return
+    }
 
     // (A finger that lands within about 10px of a card is the card's, not the
     // table's: Chrome hands a touch that close to a button to the button.)
@@ -572,8 +654,9 @@ export default function DeskConcept({ items }: { items: CardItem[] }) {
         // A mouse or a pen picks the card straight up, and so does a finger
         // while drawing, when the page doesn't scroll
         pickUp(g, x, y, e.timeStamp)
-      } else {
-        // A finger resting on the card for a moment picks it up
+      } else if (performance.now() - lastScroll.current > FLING_MS) {
+        // A finger resting on the card for a moment picks it up (unless it
+        // landed to stop the page gliding on: then only a sideways move does)
         g.timer = window.setTimeout(() => {
           if (g.state === "waiting" && gestures.current.get(e.pointerId) === g) pickUp(g, g.x, g.y, performance.now())
         }, HOLD_MS)
@@ -597,7 +680,7 @@ export default function DeskConcept({ items }: { items: CardItem[] }) {
 
   const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const g = gestures.current.get(e.pointerId)
-    if (!g) return
+    if (!g || g.kind === "wake") return
     const dx = e.clientX - g.sx
     const dy = e.clientY - g.sy
 
@@ -653,6 +736,11 @@ export default function DeskConcept({ items }: { items: CardItem[] }) {
     const g = gestures.current.get(e.pointerId)
     if (!g) return
     gestures.current.delete(e.pointerId)
+    if (g.kind === "wake") {
+      // (Cancelled, the page took the finger over to scroll)
+      if (!cancelled) drop()
+      return
+    }
     if (g.kind === "draw") {
       if (g.drawing) doodles.end()
       return
@@ -674,12 +762,13 @@ export default function DeskConcept({ items }: { items: CardItem[] }) {
     if (g.moved) suppressUntil.current = performance.now() + 600
   }
 
-  // A click that ends a drag (on a card or its tag) doesn't open anything. A
-  // click from the keyboard (detail 0) always does, and the tools are never
-  // held up.
+  // A click that ends a drag (on a card or its tag) doesn't open anything, nor
+  // does one on a card that hasn't dropped in yet (they're out of reach until
+  // then, so that's only to be sure). A click from the keyboard (detail 0)
+  // always does, and the tools are never held up.
   const onClickCapture = (e: React.MouseEvent) => {
     if (e.detail === 0 || !(e.target as Element).closest("[data-desk-card]")) return
-    if (performance.now() < suppressUntil.current) {
+    if (performance.now() < suppressUntil.current || !dropStarted.current) {
       e.preventDefault()
       e.stopPropagation()
     }
@@ -801,7 +890,8 @@ export default function DeskConcept({ items }: { items: CardItem[] }) {
           "[@media(max-height:540px)_and_(orientation:landscape)]:[--card-w:31svh]",
           "[@media(max-height:540px)_and_(orientation:landscape)]:[--icon-k:0.76]",
           // A finger on the bare table scrolls the page, except when drawing
-          drawMode ? "touch-none" : "touch-pan-y touch-pinch-zoom",
+          // (then the drawing takes it: see below)
+          "touch-pan-y touch-pinch-zoom",
           dotGrid,
         )}
         style={{ cursor: PENCIL_CURSOR }}
@@ -811,8 +901,15 @@ export default function DeskConcept({ items }: { items: CardItem[] }) {
           the table.
         </p>
 
-        {/* What you draw goes on the table, under the cards */}
-        <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />
+        {/* What you draw goes on the table, under the cards. While drawing,
+            it's what a finger on the bare table lands on, and it doesn't let
+            the page scroll. (Saying so on the table itself would have every
+            card's style worked out again, which cost a long frame.) */}
+        <canvas
+          ref={canvasRef}
+          aria-hidden="true"
+          className={cn("absolute inset-0 h-full w-full", drawMode ? "touch-none" : "pointer-events-none")}
+        />
 
         {/* Tools top left, and how it works: beside them, or on a narrow
             screen under them, where the drawing tools and the hint wouldn't
@@ -853,7 +950,7 @@ export default function DeskConcept({ items }: { items: CardItem[] }) {
                       onClick={() => doodles.setInk(ink.id)}
                       aria-label={`${ink.label} pen`}
                       aria-pressed={doodles.ink === ink.id}
-                      className="flex h-7 w-7 items-center justify-center rounded-full transition-colors hover:bg-muted"
+                      className={cn("flex h-7 w-7 items-center justify-center rounded-full transition-colors", TOOL_HOVER)}
                     >
                       <span
                         className={cn(
@@ -889,7 +986,8 @@ export default function DeskConcept({ items }: { items: CardItem[] }) {
                   onClick={doodles.undo}
                   aria-label="Undo"
                   className={cn(
-                    "flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+                    "flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors",
+                    TOOL_HOVER,
                     !drawMode && "hidden sm:flex",
                   )}
                 >
@@ -903,7 +1001,8 @@ export default function DeskConcept({ items }: { items: CardItem[] }) {
                   onClick={doodles.clear}
                   aria-label="Rub out the drawing"
                   className={cn(
-                    "flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+                    "flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors",
+                    TOOL_HOVER,
                     !drawMode && "hidden sm:flex",
                   )}
                 >
@@ -934,15 +1033,7 @@ export default function DeskConcept({ items }: { items: CardItem[] }) {
         </div>
 
         {items.map((item, i) => (
-          <DeskCard
-            key={item.slug}
-            item={item}
-            i={i}
-            z={firstZ[i]}
-            playing={playing(i)}
-            piled={piled}
-            on={cardEvents}
-          />
+          <DeskCard key={item.slug} item={item} i={i} z={firstZ[i]} playing={playing(i)} on={cardEvents} />
         ))}
       </div>
 
@@ -989,7 +1080,7 @@ function Tool({
       aria-pressed={pressed}
       className={cn(
         "flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition-colors",
-        pressed ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+        pressed ? "bg-foreground text-background" : cn("text-muted-foreground", TOOL_HOVER),
       )}
     >
       <Icon className="h-3.5 w-3.5" />
