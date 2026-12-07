@@ -257,12 +257,33 @@ export function dropOrder(poses: Pose[], stack: number[], size: DeskSize): numbe
   return order
 }
 
-// Tidy: every card upright in a grid, each top left corner on a dot of the
-// table's 16px grid. The apps and case studies come first, in rows, then the
-// icon packs in a row of their own underneath, so their tags hang along the
-// bottom. Returns the poses and the order to move the cards in (reading
-// order).
+// Tidy: every card upright in a grid. The apps and case studies come first,
+// in rows, then the icon packs in a row of their own underneath, so their
+// tags hang along the bottom. From one card to the next is a whole number of
+// the table's 16px dots, across and down, and each row's top is on a row of
+// dots; each row is centred on the table, so the margins either side match.
+// Returns the poses and the order to move the cards in (reading order).
 export const DOT = 16
+
+interface TidyRow {
+  cards: number[]
+  w: number
+  h: number
+  tag: number
+}
+
+// A grid's rows at scale s, with the dots rounded to: the step from one card
+// to the next across each row, how wide each row is, and the step down to the
+// next row
+function tidyGrid(rows: TidyRow[], s: number, gap: number) {
+  const pitchX = rows.map((row) => Math.ceil((row.w * s + gap) / DOT) * DOT)
+  const rowW = rows.map((row, k) => pitchX[k] * (row.cards.length - 1) + row.w * s)
+  const pitchY = rows.map((row) => Math.ceil((row.h * s + row.tag + gap) / DOT) * DOT)
+  // Down to the last row, and that row's own height
+  const last = rows[rows.length - 1]
+  const height = pitchY.slice(0, -1).reduce((a, b) => a + b, 0) + (last ? last.h * s + last.tag : 0)
+  return { pitchX, rowW, pitchY, width: Math.max(0, ...rowW), height }
+}
 
 export function tidyPoses(items: CardItem[], size: DeskSize): { poses: Pose[]; order: number[] } {
   const { W, H, top, cards } = size
@@ -281,10 +302,19 @@ export function tidyPoses(items: CardItem[], size: DeskSize): { poses: Pose[]; o
   const availH = H - top - FOOT - 8
   const gap = narrow ? 12 : 16
 
+  const rowsFor = (hc: number, ic: number) => {
+    const rows: TidyRow[] = []
+    for (let k = 0; k < heroes.length; k += hc) rows.push({ cards: heroes.slice(k, k + hc), w: heroW, h: heroH, tag: 0 })
+    for (let k = 0; k < icons.length; k += ic) rows.push({ cards: icons.slice(k, k + ic), w: iconW, h: iconH, tag })
+    return rows
+  }
+
   // As many heroes to a row, and icon packs to a row, as make the cards
   // biggest. Everything shares one scale, so the icon packs stay the smaller
-  // prints they are on the desk.
-  let best = { hc: heroes.length, ic: icons.length, s: 0 }
+  // prints they are on the desk. Of two ways that make them as big as each
+  // other, the one with fewer rows wins, so a card isn't left on a row of its
+  // own when there's room for it beside the others.
+  let best = { hc: heroes.length, ic: icons.length, s: 0, rows: Infinity }
   for (let hc = 1; hc <= Math.max(1, heroes.length); hc++) {
     for (let ic = 1; ic <= Math.max(1, icons.length); ic++) {
       const hr = Math.ceil(heroes.length / hc)
@@ -293,32 +323,36 @@ export function tidyPoses(items: CardItem[], size: DeskSize): { poses: Pose[]; o
         (availW - (hc - 1) * gap) / (hc * heroW),
         icons.length ? (availW - (ic - 1) * gap) / (ic * iconW) : Infinity,
       )
-      const rows = hr + ir
-      const sH = (availH - (rows - 1) * gap - ir * tag) / (hr * heroH + ir * iconH)
-      const s = Math.min(sW, sH, 0.86)
-      if (s > best.s + 0.005) best = { hc, ic, s }
+      const sH = (availH - (hr + ir - 1) * gap - ir * tag) / (hr * heroH + ir * iconH)
+      let s = Math.min(sW, sH, 0.86)
+      // Rounding the steps between cards up to whole dots makes the grid a
+      // little bigger than the space it was sized for, so it's made a little
+      // smaller, until it fits
+      const rows = rowsFor(hc, ic)
+      while (s > 0.1) {
+        const grid = tidyGrid(rows, s, gap)
+        if (grid.width <= availW && grid.height <= availH) break
+        s -= 0.004
+      }
+      const bigger = s > best.s + 0.005
+      const asBig = s > best.s - 0.005
+      if (bigger || (asBig && rows.length < best.rows)) best = { hc, ic, s, rows: rows.length }
     }
   }
 
   const { hc, ic, s } = best
+  const rows = rowsFor(hc, ic)
+  const grid = tidyGrid(rows, s, gap)
   const poses = new Array<Pose>(n)
-  const rows: { cards: number[]; cols: number; w: number; h: number; tag: number }[] = []
-  for (let k = 0; k < heroes.length; k += hc) rows.push({ cards: heroes.slice(k, k + hc), cols: hc, w: heroW, h: heroH, tag: 0 })
-  for (let k = 0; k < icons.length; k += ic) rows.push({ cards: icons.slice(k, k + ic), cols: ic, w: iconW, h: iconH, tag })
-  // Whole dots from one card to the next, across and down
-  const pitchY = rows.map((row) => Math.ceil((row.h * s + row.tag + gap) / DOT) * DOT)
-  const gridH = pitchY.reduce((a, b) => a + b, 0) - gap
-  let y0 = snap(top + Math.max(0, (availH - gridH) / 2)) + 1
+  let y0 = snap(top + Math.max(0, (availH - grid.height) / 2)) + 1
   rows.forEach((row, k) => {
     const cw = row.w * s
-    const pitchX = Math.ceil((cw + gap) / DOT) * DOT
-    const rowW = pitchX * (row.cards.length - 1) + cw
-    const x0 = snap((W - rowW) / 2) + 1
+    const x0 = (W - grid.rowW[k]) / 2
     row.cards.forEach((i, col) => {
       const c = cards[i]
-      poses[i] = { x: x0 + col * pitchX + cw / 2, y: y0 + (c.h * s) / 2, r: 0, s }
+      poses[i] = { x: x0 + col * grid.pitchX[k] + cw / 2, y: y0 + (c.h * s) / 2, r: 0, s }
     })
-    y0 += pitchY[k]
+    y0 += grid.pitchY[k]
   })
   return { poses, order }
 }

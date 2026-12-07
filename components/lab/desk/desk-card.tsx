@@ -2,7 +2,7 @@
 
 import { memo } from "react"
 import Link from "next/link"
-import { ArrowDown } from "lucide-react"
+import { Download } from "lucide-react"
 import { cn } from "@/lib/utils"
 import CardFace, { type CardItem } from "@/components/work/card-face"
 import { cardAction, kindLabel } from "@/components/work/card-action"
@@ -28,12 +28,13 @@ export interface CardEvents {
 // an icon pack, its download tag. Memoised: when another card starts playing,
 // only the two cards whose playing changed are drawn again, not all seven
 // with their images, so it doesn't cost a long frame while cards still move.
+// (For the same reason, what changes while someone draws, the tag being out
+// of reach in the pile, is set by the engine, not passed in here.)
 export const DeskCard = memo(function DeskCard({
   item,
   i,
   z,
   playing,
-  piled,
   on,
 }: {
   item: CardItem
@@ -41,8 +42,6 @@ export const DeskCard = memo(function DeskCard({
   // Where it starts in the pile, until the engine takes over
   z: number
   playing: boolean
-  // Swept into the little pile in the corner while someone draws on a phone
-  piled: boolean
   on: CardEvents
 }) {
   const tag = isIcon(item) ? cardAction(item) : null
@@ -51,10 +50,11 @@ export const DeskCard = memo(function DeskCard({
       ref={(el) => on.setCard(i, el)}
       data-desk-card={i}
       // Positioned and shown by the engine. Its fade in is opacity on its own
-      // layer too, so dropping in doesn't repaint the page.
+      // layer too, so dropping in doesn't repaint the page. Until it drops
+      // in, it's out of reach as well as out of sight.
       style={{ zIndex: z }}
       className={cn(
-        "absolute left-0 top-0 cursor-grab opacity-0 will-change-[transform,opacity] active:cursor-grabbing",
+        "pointer-events-none absolute left-0 top-0 cursor-grab opacity-0 will-change-[transform,opacity] active:cursor-grabbing",
         // A finger moving up or down first scrolls the page; the card is
         // picked up by a sideways move or a moment's rest
         "touch-pan-y touch-pinch-zoom [-webkit-touch-callout:none]",
@@ -100,10 +100,6 @@ export const DeskCard = memo(function DeskCard({
             target="_blank"
             rel="noopener noreferrer"
             draggable={false}
-            // Swept into the pile, the tag fades away, and is out of reach
-            // until the cards come back
-            tabIndex={piled ? -1 : undefined}
-            aria-hidden={piled || undefined}
             aria-label={`Download ${item.company}${item.price ? `, ${item.price.toLowerCase()}` : ""}`}
             className={cn(
               // Near-black on the green, as on every download button: white
@@ -111,20 +107,27 @@ export const DeskCard = memo(function DeskCard({
               "group relative inline-flex h-6 items-center gap-0.5 whitespace-nowrap rounded-full bg-[#34C759] pl-2.5 pr-2 text-[11px] font-semibold text-neutral-950",
               // On a card 140px or more across there's room for the whole label
               "[@container(min-width:140px)]:h-7 [@container(min-width:140px)]:gap-1 [@container(min-width:140px)]:pl-3 [@container(min-width:140px)]:pr-2.5 [@container(min-width:140px)]:text-xs",
-              "shadow-[0_1px_2px_rgb(0_0_0/0.12),0_6px_14px_-6px_rgb(0_0_0/0.4)] transition-colors [transform:scale(1)] hover:bg-[#2DB04F]",
+              // (Darker only under a mouse: on a touch screen a hover sticks
+              // after a tap)
+              "shadow-[0_1px_2px_rgb(0_0_0/0.12),0_6px_14px_-6px_rgb(0_0_0/0.4)] transition-colors [transform:scale(1)] [@media(hover:hover)]:hover:bg-[#2DB04F]",
               // A bigger target than it looks, for fingers
               "before:absolute before:-inset-x-1 before:-inset-y-2.5 before:content-['']",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-              piled ? "pointer-events-none" : "pointer-events-auto",
+              // Taking presses is up to the engine: not until its card has
+              // dropped in, nor while it's piled up
+              "pointer-events-none",
             )}
           >
             {/* On a small card the tag says what matters, that it's free and
-                that it downloads; on a bigger one, the lot */}
+                that it downloads, the download said by the arrow into a tray
+                (the site's dock has it for downloads too, where a plain arrow
+                down could be read as "scroll down"); on a bigger one, the
+                lot */}
             <span className="[@container(min-width:140px)]:hidden">{item.price ?? "Download"}</span>
             <span className="hidden [@container(min-width:140px)]:inline">{tag.label}</span>
-            <ArrowDown
+            <Download
               aria-hidden="true"
-              className="h-3 w-3 transition-transform motion-safe:group-hover:translate-y-0.5 [@container(min-width:140px)]:h-3.5 [@container(min-width:140px)]:w-3.5"
+              className="h-3 w-3 transition-transform motion-safe:[@media(hover:hover)]:group-hover:translate-y-0.5 [@container(min-width:140px)]:h-3.5 [@container(min-width:140px)]:w-3.5"
             />
           </Link>
         </div>
