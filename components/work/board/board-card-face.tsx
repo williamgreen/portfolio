@@ -97,6 +97,7 @@ function BoardVideo({
   rest,
   playing,
   holdOnStop = false,
+  onPlaying,
   className,
 }: {
   sources: string[]
@@ -104,6 +105,7 @@ function BoardVideo({
   rest?: [number, number]
   playing: boolean
   holdOnStop?: boolean
+  onPlaying?: () => void
   className?: string
 }) {
   // There while it plays, and until it has handed back to the still
@@ -185,7 +187,10 @@ function BoardVideo({
       playsInline
       preload="auto"
       aria-hidden="true"
-      onPlaying={() => show(true)}
+      onPlaying={() => {
+        show(true)
+        onPlaying?.()
+      }}
       className={cn(
         "absolute inset-0 h-full w-full object-cover transition-opacity",
         shown ? "opacity-100 duration-300" : "opacity-0 duration-150",
@@ -212,6 +217,8 @@ interface BoardCardFaceProps {
   // Stopped, its video holds the frame it had got to, for whatever's showing
   // the card to fade out (see BoardVideo), as the open card's does
   holdOnStop?: boolean
+  // When its video starts playing (each time it's set going)
+  onPlaying?: () => void
   // About how wide the card is drawn, in CSS px, for picking image sizes
   width: number
   priority?: boolean
@@ -227,7 +234,7 @@ interface BoardCardFaceProps {
 // The face has no shadow of its own: an outset shadow on something whose
 // content changes (a video playing) has the browser repaint the whole card
 // every frame, so the shadows are on elements of their own beside it.
-function BoardCardFace({ item, playing, holdOnStop, width, priority, className }: BoardCardFaceProps) {
+function BoardCardFace({ item, playing, holdOnStop, onPlaying, width, priority, className }: BoardCardFaceProps) {
   const { resolvedTheme } = useTheme()
   const art = item.board
   if (!art) return null
@@ -273,6 +280,7 @@ function BoardCardFace({ item, playing, holdOnStop, width, priority, className }
               rest={art.rest}
               playing={playing}
               holdOnStop={holdOnStop}
+              onPlaying={onPlaying}
             />
           )}
         </>
@@ -299,6 +307,7 @@ function BoardCardFace({ item, playing, holdOnStop, width, priority, className }
               rest={art.rest}
               playing={playing}
               holdOnStop={holdOnStop}
+              onPlaying={onPlaying}
               className="object-top"
             />
           )}
