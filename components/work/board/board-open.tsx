@@ -196,6 +196,9 @@ export default function BoardOpen({
   // Back down and lingering over its card on the board: how to hand that
   // card back at once
   const linger = useRef<(() => void) | null>(null)
+  // The video it was showing as it closed, held and fading out on the way
+  // down (see close)
+  const fading = useRef<HTMLVideoElement | null>(null)
   const titleId = useId()
   const descId = useId()
   const { resolvedTheme } = useTheme()
@@ -282,12 +285,14 @@ export default function BoardOpen({
   // A change of theme while it lingers hands its card back at once, before
   // the change is drawn: its video would come back, playing, in the other
   // theme. On its way down, that video (a new one, for the new theme) is
-  // stopped and hidden as it comes, and the card shows its still.
+  // stopped and hidden as it comes, and the card shows its still. A video
+  // with nothing else for the new theme (Macro's) stays the one it was
+  // showing, held, and carries on fading out.
   useLayoutEffect(() => {
     if (linger.current) linger.current()
     else if (closing.current) {
       const video = cardRef.current?.querySelector("video")
-      if (!video) return
+      if (!video || video === fading.current) return
       video.pause()
       video.style.visibility = "hidden"
     }
@@ -404,7 +409,10 @@ export default function BoardOpen({
             fill: "both",
           })
         : null
-    if (fade) running.current.push(fade)
+    if (fade) {
+      running.current.push(fade)
+      fading.current = video
+    }
     // They start from the frame on screen now, where what they start from
     // was read. Left to start themselves, they'd start from the next one,
     // and hold it: the card would stop dead for a frame before going.
