@@ -23,6 +23,17 @@ cardStillAt: 5.4  # seconds into the video where the card's still was taken
 cardVideo:
   - /images/work/ravelin-card.mp4
   - /images/work/ravelin-card.webm
+board: /images/work/ravelin-board.jpg
+boardLayout: full
+boardPoster: /images/work/ravelin-board-poster.jpg
+boardStillAt: 7.3  # where the board card plays from: the still's moment, just before the graphs clear and draw again (the 9s video loops)
+boardVideo:
+  - /images/work/ravelin-board.mp4
+  - /images/work/ravelin-board.webm
+boardDark: /images/work/ravelin-board-dark.jpg  # the same, on the dark theme's card grey
+boardDarkVideo:
+  - /images/work/ravelin-board-dark.mp4
+  - /images/work/ravelin-board-dark.webm
 ---
 
 Sorry, I haven't gotten around to writing about my work here just yet…

@@ -18,4 +18,9 @@ cardLayout: phone
 cardScreens:
   - /images/work/scene-profile.png
   - /images/work/scene-add-gig.png
+board: /images/work/scene-home.png
+boardLayout: screens
+boardScreens:
+  - /images/work/scene-profile.png
+  - /images/work/scene-add-gig.png
 ---
