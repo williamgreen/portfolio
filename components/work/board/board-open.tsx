@@ -281,9 +281,16 @@ export default function BoardOpen({
 
   // A change of theme while it lingers hands its card back at once, before
   // the change is drawn: its video would come back, playing, in the other
-  // theme
+  // theme. On its way down, that video (a new one, for the new theme) is
+  // stopped and hidden as it comes, and the card shows its still.
   useLayoutEffect(() => {
-    linger.current?.()
+    if (linger.current) linger.current()
+    else if (closing.current) {
+      const video = cardRef.current?.querySelector("video")
+      if (!video) return
+      video.pause()
+      video.style.visibility = "hidden"
+    }
   }, [resolvedTheme])
 
   // Once its words are in, the page behind is taken out of reach, when the
