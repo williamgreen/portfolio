@@ -107,6 +107,9 @@ interface CardGesture {
   // had rested long enough).
   state: "waiting" | "held" | "page"
   moved: boolean
+  // The furthest it has been from where it went down (px), so a finger that
+  // went off somewhere and came back isn't taken for a tap
+  far: number
   // A finger that landed while the page was still gliding from a scroll
   fling: boolean
   timer: number
@@ -132,6 +135,12 @@ type Gesture = CardGesture | DrawGesture
 // first point sets its width; the rest are taken from the real events.)
 function twoPx(e: PointerEvent) {
   return new PointerEvent(e.type, { clientX: e.clientX, clientY: e.clientY, pointerType: "pen", pressure: 1 / 6 })
+}
+
+// While a card is in hand, a finger moving anywhere on the board neither
+// scrolls nor zooms the page under it (see pickUp)
+function holdPage(e: TouchEvent) {
+  if (e.cancelable) e.preventDefault()
 }
 
 // The homepage's work, laid around on a board the width of the page's
@@ -283,9 +292,21 @@ export default function Board({ items }: { items: BoardItem[] }) {
     const cardEls = cardRefs.current.slice()
     cardEls.forEach((el) => el?.addEventListener("touchmove", holdStill, { passive: false }))
 
+    // A finger that lands on the bare board stays on it. The browser moves a
+    // touch onto anything nearby that answers a tap, and on its own the bare
+    // board answers none, so a dot or a line started near the drawing tools
+    // would press Undo or Clear instead. This says it does (and does nothing
+    // with it). The cards are in here too, so a finger just beside a card
+    // still goes to the card.
+    const answer = () => {}
+    list.addEventListener("click", answer)
+
+    const board = boardRef.current
     return () => {
       ro.disconnect()
       cardEls.forEach((el) => el?.removeEventListener("touchmove", holdStill))
+      list.removeEventListener("click", answer)
+      board?.removeEventListener("touchmove", holdPage)
       engine.destroy()
       engineRef.current = null
     }
@@ -474,6 +495,11 @@ export default function Board({ items }: { items: BoardItem[] }) {
         // (The pointer has already gone)
       }
       board.setAttribute("data-holding", "")
+      // Another finger landing on the board doesn't zoom or scroll the page
+      // under the card either. (Not by turning the board's touch-action off:
+      // each element's touch-action takes in its parents', so that would
+      // restyle everything on the board, in the frame the card lifts.)
+      board.addEventListener("touchmove", holdPage, { passive: false })
     }
     startTransition(() => setHolding(true))
   }
@@ -512,6 +538,7 @@ export default function Board({ items }: { items: BoardItem[] }) {
         oy,
         state: "waiting",
         moved: false,
+        far: 0,
         fling: e.pointerType === "touch" && performance.now() - lastScroll.current <= FLING_MS,
         timer: 0,
       }
@@ -572,7 +599,9 @@ export default function Board({ items }: { items: BoardItem[] }) {
 
     g.x = e.pageX - g.ox
     g.y = e.pageY - g.oy
-    const far = Math.hypot(e.clientX - g.sx, e.clientY - g.sy) > (SLOP[g.type] ?? 6)
+    const away = Math.hypot(e.clientX - g.sx, e.clientY - g.sy)
+    g.far = Math.max(g.far, away)
+    const far = away > (SLOP[g.type] ?? 6)
     if (g.state === "waiting") {
       if (!far) return
       g.moved = true
@@ -603,23 +632,28 @@ export default function Board({ items }: { items: BoardItem[] }) {
       return
     }
     window.clearTimeout(g.timer)
-    const held = g.state === "held"
-    if (held) {
-      // Thrown, or put down if the browser took the pointer away
-      engineRef.current?.release(g.i, e.timeStamp, cancelled)
-      boardRef.current?.removeAttribute("data-holding")
-      startTransition(() => setHolding(false))
-    }
-    // A finger that let go soon, near where it landed, tapped the card. If
-    // it rested long enough to lift it, the board has its pointer, so the
-    // click that follows doesn't reach the card: it's opened from here (and
-    // that click ignored). If not, the browser's own click opens it.
+    // A finger that let go soon, and never strayed far from where it landed,
+    // tapped the card
     const tap =
       g.type === "touch" &&
       !cancelled &&
       !g.fling &&
       e.timeStamp - g.t0 < TAP_MS &&
-      Math.hypot(e.clientX - g.sx, e.clientY - g.sy) <= TAP_SLOP
+      Math.max(g.far, Math.hypot(e.clientX - g.sx, e.clientY - g.sy)) <= TAP_SLOP
+    const held = g.state === "held"
+    if (held) {
+      // Tapped, it goes back where it lay; otherwise it's thrown, or put
+      // down if the browser took the pointer away
+      if (tap) engineRef.current?.putBack(g.i)
+      else engineRef.current?.release(g.i, e.timeStamp, cancelled)
+      boardRef.current?.removeAttribute("data-holding")
+      boardRef.current?.removeEventListener("touchmove", holdPage)
+      startTransition(() => setHolding(false))
+    }
+    // If the tap rested long enough to lift the card, the board has its
+    // pointer, so the click that follows doesn't reach the card: it's opened
+    // from here (and that click ignored). If not, the browser's own click
+    // opens it.
     if (tap) {
       if (held) {
         quietUntil.current = performance.now() + AFTER_MOVE_MS
@@ -729,13 +763,14 @@ export default function Board({ items }: { items: BoardItem[] }) {
           // The board's shape changes with its layout: taller on a phone
           "aspect-[var(--narrow-ratio)] [@container_board_(min-width:440px)]:aspect-[var(--wide-ratio)]",
           // A crosshair on the bare board, which a mouse draws on, and a hand
-          // holding a card while one's in hand
-          "cursor-crosshair data-[holding]:cursor-grabbing",
+          // holding a card while one's in hand. Only where there's a pointer
+          // to show: the cursor passes down to everything on the board, so
+          // changing it restyles all of it, which a finger lifting a card
+          // has no need of.
+          "cursor-crosshair [@media(hover:hover)]:data-[holding]:cursor-grabbing",
           // In Draw, a finger on the board draws rather than scrolling the
-          // page (and the cards let it through: see BoardCard). While a card
-          // is in hand, another finger landing on the board doesn't zoom the
-          // page under it either.
-          "data-[drawing]:touch-none data-[holding]:touch-none",
+          // page (and the cards let it through: see BoardCard)
+          "data-[drawing]:touch-none",
           SURFACE,
         )}
         style={{ "--narrow-ratio": `1 / ${narrow.ratio}`, "--wide-ratio": `1 / ${wide.ratio}` } as CSSProperties}

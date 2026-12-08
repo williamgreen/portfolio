@@ -124,7 +124,9 @@ export const BoardCard = memo(function BoardCard({
         onFocus={(e) => on.focus(i, e)}
         onBlur={(e) => on.blur(i, e)}
         className={cn(
-          "relative block w-full cursor-grab outline-none group-data-[holding]/board:cursor-grabbing",
+          // A hand, closed while a card is in hand (only where there's a
+          // pointer to show: see the board's cursor)
+          "relative block w-full cursor-grab outline-none [@media(hover:hover)]:group-data-[holding]/board:cursor-grabbing",
           CARD_RADIUS,
           // The focus ring follows the card's corners, and its turn
           "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-ring",

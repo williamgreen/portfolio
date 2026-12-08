@@ -12,6 +12,12 @@ const navItems = [
   { href: "/contact", icon: Mail, label: "Contact" },
 ]
 
+// Fixed to the bottom of the window, in the middle. While an open piece of
+// work on the home page has taken the page's scrollbar away, in a browser
+// that can't keep the room it took up (see the board's open view), it stays
+// in the middle it had with the scrollbar there, rather than moving across.
+const PLACE = "fixed bottom-4 left-[calc(50%_-_var(--page-gutter,0px)_/_2)] transform -translate-x-1/2 z-50"
+
 export default function BottomNavigation() {
   const pathname = usePathname()
   const [mounted, setMounted] = useState(false)
@@ -22,7 +28,7 @@ export default function BottomNavigation() {
 
   if (!mounted) {
     return (
-      <nav className="fixed bottom-4 left-1/2 transform -translate-x-1/2 z-50">
+      <nav className={PLACE}>
         <div className="bg-background/80 backdrop-blur-md border rounded-full px-2 py-2 shadow-lg">
           <div className="flex items-center gap-2">
             {navItems.map((item) => {
@@ -48,7 +54,7 @@ export default function BottomNavigation() {
   }
 
   return (
-    <nav className="fixed bottom-4 left-1/2 transform -translate-x-1/2 z-50">
+    <nav className={PLACE}>
       <div className="bg-background/80 backdrop-blur-md border rounded-full px-2 py-2 shadow-lg">
         <div className="flex items-center gap-2">
           {navItems.map((item) => {
