@@ -23,9 +23,11 @@ cardVideo:
   - /images/work/macro-screen.webm
 board: /images/work/macro-screen.jpg
 boardLayout: phone
-boardPoster: /images/work/macro-screen-poster.jpg
-boardStillAt: 0.3
+boardPoster: /images/work/macro-board-poster.jpg
+# The board's own loop, one turn long, which comes back round to the still
+# (see MACRO_BOARD in scripts/make-work-art.py)
+boardStillAt: 3.6
 boardVideo:
-  - /images/work/macro-screen.mp4
-  - /images/work/macro-screen.webm
+  - /images/work/macro-board.mp4
+  - /images/work/macro-board.webm
 ---
