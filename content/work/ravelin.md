@@ -26,7 +26,12 @@ cardVideo:
 board: /images/work/ravelin-board.jpg
 boardLayout: full
 boardPoster: /images/work/ravelin-board-poster.jpg
-boardStillAt: 7.3  # where the board card plays from: the still's moment, just before the graphs clear and draw again (the 9s video loops)
+# Where the board card plays from: the still's moment, just before the
+# graphs clear and draw again (the 9s video loops). Its panels creep down a
+# pixel or two and back every few frames: this frame sits just where the
+# still does, as does the one a turn ends on, 4.5s later (2.84s, round the
+# loop), so the card doesn't twitch as it goes back to the still
+boardStillAt: 7.34
 boardVideo:
   - /images/work/ravelin-board.mp4
   - /images/work/ravelin-board.webm
