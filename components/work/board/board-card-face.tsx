@@ -45,8 +45,9 @@ const SCREEN_EDGE = cn(
 )
 
 // A video that has stopped fades back out to the still this fast, once it's
-// showing the still's picture again (see BoardVideo), as the open card's
-// does once it's back down (see BoardOpen)
+// showing the still's picture again (see BoardVideo). The open card's, which
+// starts to fade on its way back down, has finished this long after the
+// card is down (see BoardOpen).
 export const HAND_BACK_MS = 150
 // If going back to the still's picture takes longer than this, it fades out
 // anyway
@@ -81,10 +82,11 @@ function useLinger(on: boolean, ms: number) {
 // stops at any moment, as the card starts back down, and going back to the
 // still's moment first would change the whole picture at once on the
 // biggest thing on the screen. So it pauses where it is and stays just as
-// it is, showing that frame, until the open view fades it out, once the
-// card is back down and small, and goes. (Faded on the way down, it has the
-// browser blend a big video into every frame of the flight; taken off the
-// page on the way, it has it lay out and paint the card again.)
+// it is, showing that frame, until the open view fades it out, on the last,
+// slow part of the way down, the card all but back and small, and goes.
+// (Faded on the fast part of the way down, it had the browser blend a big
+// video into those frames; taken off the page on the way, it has it lay out
+// and paint the card again.)
 function BoardVideo({
   sources,
   startAt = 0,

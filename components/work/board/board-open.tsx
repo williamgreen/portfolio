@@ -24,6 +24,10 @@ const TURN_BACK = "cubic-bezier(0.4, 0, 0.2, 1)"
 // How long the card takes to come up off the board, and to go back down
 const OPEN_MS = 440
 const CLOSE_MS = 380
+// Going back down, a video it was showing starts to fade out over its still
+// this far into the way down (a share of it): the card has come all but the
+// whole way by then (see EASE), and is all but its size on the board
+const VIDEO_OUT_AT = 0.55
 // With reduced motion it fades in and out where it's shown instead
 const FADE_MS = 160
 // Once it's up, the words under it fade in, for this long. Then the page
@@ -365,25 +369,31 @@ export default function BoardOpen({
       : fadeOut(card, cardO, FADE_MS)
     running.current = [main, fadeOut(veil, veilO, ms), fadeOut(x, xO, Math.min(ms, 200))]
     // If its video was showing, it still is, paused where it stopped (see
-    // BoardVideo), and it stays just as it is all the way down (held where
-    // it had got to, if it was still fading in). It fades out over the open
-    // card's still once the card is back down, small and still over its card
-    // on the board, and then the card's handed back (see below). Set going
-    // now, with the rest, the browser runs that fade on its own, so it
-    // carries on smoothly through the frames the card lands in, which have
-    // the page behind to let go of. (Fading it on the way down had the
-    // browser blend a big video into every frame of the flight.) Not
-    // showing yet, it never will now, even if it was just about to.
+    // BoardVideo), and it stays just as it is through the fast part of the
+    // way down (held where it had got to, if it was still fading in). It
+    // fades out over the open card's still on the last, slow part of the
+    // way, from VIDEO_OUT_AT, on the same curve as the card: it's all but
+    // gone by the time the card looks still, its last, faint part runs on a
+    // moment once the card is down, and then the card's handed back (see
+    // below). Faded once the card was down, it changed the picture on a card
+    // that had looked still for a while (Macro's count, stopped part way,
+    // going back to the still's number). Set going now, with the rest, the
+    // browser runs that fade on its own, so it carries on smoothly through
+    // the frames the card lands in, which have the page behind to let go of.
+    // (Fading it on the fast part of the way down, the card big, had the
+    // browser blend a big video into those frames.) Not showing yet, it
+    // never will now, even if it was just about to.
     const video = to ? card.querySelector("video") : null
     const showing = video ? opacity(video) : 0
     if (video && !showing) video.style.visibility = "hidden"
     if (video && showing) video.getAnimations().forEach((a) => a.cancel())
+    const outAt = ms * VIDEO_OUT_AT
     const fade =
       video && showing
         ? video.animate([{ opacity: showing }, { opacity: 0 }], {
-            delay: ms,
-            duration: HAND_BACK_MS,
-            easing: "ease-out",
+            delay: outAt,
+            duration: ms + HAND_BACK_MS - outAt,
+            easing: EASE,
             fill: "both",
           })
         : null
