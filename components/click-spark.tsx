@@ -88,6 +88,13 @@ export default function ClickSpark({
     };
 
     const onClick = (e: MouseEvent) => {
+      // None at all while a dialog that wants none is on the page: the work
+      // board's open card is, for a moment after it's back down, lying over
+      // its card on the board as its video finishes fading, with the page
+      // round it in reach again. A spark then has the browser draw its
+      // full-screen canvas over that fade, on every frame of it, and frames
+      // are dropped.
+      if (document.querySelector('[role="dialog"][data-no-spark]')) return;
       // No sparks on interactive elements or the nav
       const target = e.target as Element | null;
       if (
