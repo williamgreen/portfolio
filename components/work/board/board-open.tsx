@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
+import { useTheme } from "next-themes"
 import { X } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { CardActionLink, kindLabel } from "../card-action"
-import BoardCardFace, { CARD_RADIUS, type BoardItem } from "./board-card-face"
+import BoardCardFace, { CARD_RADIUS, HAND_BACK_MS, type BoardItem } from "./board-card-face"
 
 // Where a card lies on the board, on screen: its middle (px from the
 // window's top left corner), its turn (degrees) and how wide it's drawn (px)
@@ -139,8 +140,10 @@ export default function BoardOpen({
   place,
   reduced,
   onLift,
+  onCover,
   onBack,
   onClosed,
+  onGone,
 }: {
   item: BoardItem
   // Where its card lies on the board right now (asked as it opens, and again
@@ -150,12 +153,19 @@ export default function BoardOpen({
   // The open card has taken over from the card on the board, which should
   // be hidden until it's given back
   onLift: () => void
+  // The open card is back down exactly over the card on the board and stays
+  // there a moment while its video fades (see close). The card on the board
+  // should come back within reach, still hidden under it. Whatever would
+  // move that card should call end first, which hands it back at once.
+  onCover: (end: () => void) => void
   // The open card is back down where the card on the board is (or, with
   // reduced motion, has faded away) and has gone: the board shows its card
   onBack: () => void
-  // The page behind is free again: the board puts focus back on its card
-  // and takes this away
+  // The page behind is free again: the board puts focus back on its card.
+  // (This may stay a moment longer, over that card: see onCover.)
   onClosed: () => void
+  // This has gone, and the board can take it away
+  onGone: () => void
 }) {
   const dialogRef = useRef<HTMLDivElement>(null)
   const veilRef = useRef<HTMLDivElement>(null)
@@ -179,8 +189,12 @@ export default function BoardOpen({
   const running = useRef<Animation[]>([])
   // The frames after it's back down (see close)
   const after = useRef(0)
+  // Back down and lingering over its card on the board: how to hand that
+  // card back at once
+  const linger = useRef<(() => void) | null>(null)
   const titleId = useId()
   const descId = useId()
+  const { resolvedTheme } = useTheme()
 
   // The transform that draws the open card exactly over its card on the
   // board: moved to the same middle, turned the same and shrunk to its size
@@ -250,6 +264,9 @@ export default function BoardOpen({
       cancelAnimationFrame(raf)
       cancelAnimationFrame(after.current)
       window.removeEventListener("resize", fits)
+      // Taken away while it lingered over its card on the board (another
+      // card was opened): that card comes back now
+      linger.current?.()
       running.current.forEach((a) => a.cancel())
       unlock.current?.()
       unlock.current = null
@@ -257,6 +274,13 @@ export default function BoardOpen({
     // Once, as it opens
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // A change of theme while it lingers hands its card back at once, before
+  // the change is drawn: its video would come back, playing, in the other
+  // theme
+  useLayoutEffect(() => {
+    linger.current?.()
+  }, [resolvedTheme])
 
   // Once its words are in, the page behind is taken out of reach, when the
   // browser next has a moment: that restyles the whole page, so it's kept
@@ -340,6 +364,30 @@ export default function BoardOpen({
         })
       : fadeOut(card, cardO, FADE_MS)
     running.current = [main, fadeOut(veil, veilO, ms), fadeOut(x, xO, Math.min(ms, 200))]
+    // If its video was showing, it still is, paused where it stopped (see
+    // BoardVideo), and it stays just as it is all the way down (held where
+    // it had got to, if it was still fading in). It fades out over the open
+    // card's still once the card is back down, small and still over its card
+    // on the board, and then the card's handed back (see below). Set going
+    // now, with the rest, the browser runs that fade on its own, so it
+    // carries on smoothly through the frames the card lands in, which have
+    // the page behind to let go of. (Fading it on the way down had the
+    // browser blend a big video into every frame of the flight.) Not
+    // showing yet, it never will now, even if it was just about to.
+    const video = to ? card.querySelector("video") : null
+    const showing = video ? opacity(video) : 0
+    if (video && !showing) video.style.visibility = "hidden"
+    if (video && showing) video.getAnimations().forEach((a) => a.cancel())
+    const fade =
+      video && showing
+        ? video.animate([{ opacity: showing }, { opacity: 0 }], {
+            delay: ms,
+            duration: HAND_BACK_MS,
+            easing: "ease-out",
+            fill: "both",
+          })
+        : null
+    if (fade) running.current.push(fade)
     // They start from the frame on screen now, where what they start from
     // was read. Left to start themselves, they'd start from the next one,
     // and hold it: the card would stop dead for a frame before going.
@@ -347,22 +395,66 @@ export default function BoardOpen({
     if (typeof t === "number") running.current.forEach((a) => (a.startTime = t))
     main.finished.then(
       () => {
-        // Gone in the same frame as the card on the board comes back
-        card.style.visibility = "hidden"
-        onBack()
+        const dialog = dialogRef.current
+        // Gives the card back to the board: gone in the same frame as the
+        // card on the board comes back. Once the page is free as well, this
+        // goes too.
+        let back = false
+        let free = false
+        const handBack = () => {
+          if (back) return
+          back = true
+          linger.current = null
+          window.removeEventListener("scroll", handBack)
+          window.removeEventListener("resize", handBack)
+          card.style.visibility = "hidden"
+          onBack()
+          if (free) onGone()
+        }
+        // Its video still fading (see above), it lies over its card on the
+        // board until that's done, then hands back. Meanwhile the card on
+        // the board is back within reach, under it, and the pointer goes
+        // through this to the page. It hands back at once if the page
+        // scrolls or the window changes size, and the board has it hand
+        // back before that card moves. For this it's put on the page, where
+        // it's drawn now, rather than fixed over it: the browser scrolls the
+        // page before this hears of it, and would leave the card behind for
+        // a frame, while on the page it goes with it. (Kept the same height,
+        // so the card stays where it is in it.)
+        if (fade && fade.playState === "running" && dialog) {
+          const height = dialog.offsetHeight
+          dialog.style.position = "absolute"
+          dialog.style.top = `${window.scrollY}px`
+          dialog.style.bottom = "auto"
+          dialog.style.height = `${height}px`
+          dialog.style.pointerEvents = "none"
+          linger.current = handBack
+          onCover(handBack)
+          // (Stopped short, it hands back all the same)
+          fade.finished.then(handBack, handBack)
+          window.addEventListener("scroll", handBack, { passive: true })
+          window.addEventListener("resize", handBack)
+        } else handBack()
         // The page behind is let go a frame later, and focus is put back on
-        // the card (and this taken away) a frame after that. Each has the
-        // browser restyle the page, so each gets a frame of its own, rather
-        // than all of it landing on the frame the card comes down in.
+        // the card a frame after that (and this taken away, unless it's
+        // still fading: then it's only taken out of reach of the keyboard
+        // and screen readers). Each has the browser restyle the page, so
+        // each gets a frame of its own, rather than all of it landing on the
+        // frame the card comes down in.
         after.current = requestAnimationFrame(() => {
           unlock.current?.()
           unlock.current = null
-          after.current = requestAnimationFrame(onClosed)
+          after.current = requestAnimationFrame(() => {
+            onClosed()
+            free = true
+            if (back) onGone()
+            else if (dialog) dialog.inert = true
+          })
         })
       },
       () => {},
     )
-  }, [onBack, onBoard, onClosed, reduced])
+  }, [onBack, onBoard, onClosed, onCover, onGone, reduced])
 
   // Escape closes it; Tab goes round what's in it
   useEffect(() => {
@@ -453,7 +545,7 @@ export default function BoardOpen({
             className={cn("relative shrink-0 will-change-transform [container-type:inline-size]", CARD_WIDTH)}
           >
             <div aria-hidden="true" className={cn("absolute inset-0", CARD_RADIUS, SHADOW)} />
-            <BoardCardFace item={item} playing={playing} fadeOnStop width={720} priority />
+            <BoardCardFace item={item} playing={playing} holdOnStop width={720} priority />
           </div>
 
           {/* What it is and where it leads: under the card, side by side

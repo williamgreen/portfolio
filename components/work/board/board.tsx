@@ -190,6 +190,12 @@ export default function Board({ items }: { items: BoardItem[] }) {
   // For code that runs outside a render (pointer events, timers)
   const drawRef = useRef(false)
   const openRef = useRef<number | null>(null)
+  // How many times a card has been opened, which tells one open view from
+  // the next (even of the same card)
+  const views = useRef(0)
+  // The card the open card lingers over, back down (see BoardOpen's close),
+  // and how to have it handed back at once
+  const cover = useRef<{ i: number; end: () => void } | null>(null)
 
   const [arrived, setArrived] = useState(false)
   const [inView, setInView] = useState(false)
@@ -199,7 +205,10 @@ export default function Board({ items }: { items: BoardItem[] }) {
   const [turn, setTurn] = useState(0)
   const [hover, setHover] = useState<number | null>(null)
   const [holding, setHolding] = useState(false)
+  // The card that's open, and the open view, which can stay a moment after
+  // the card has closed, lingering over it (see BoardOpen's close)
   const [open, setOpen] = useState<number | null>(null)
+  const [view, setView] = useState<{ i: number; n: number } | null>(null)
   const [drawMode, setDrawMode] = useState(false)
   const reduced = usePrefersReducedMotion()
   const doodles = useDoodles(listRef, canvasRef, DOODLES_KEY)
@@ -247,6 +256,9 @@ export default function Board({ items }: { items: BoardItem[] }) {
       const prev = sizeRef.current
       const prevLayout = layoutRef.current
       if (prev && prevLayout === layout && prev.W === size.W && prev.H === size.H) return
+      // An open card lingering over its card (see BoardOpen's close) lies
+      // where that card was: it hands it back before the board changes
+      cover.current?.end()
       // A card in hand stays under the pointer, wherever the board has moved
       for (const g of gestures.current.values()) {
         if (g.kind !== "card") continue
@@ -393,9 +405,9 @@ export default function Board({ items }: { items: BoardItem[] }) {
   // ---- playing -------------------------------------------------------------------
 
   // One card plays at a time, and only while there's someone to see it and
-  // nothing else is going on: not while a card is in hand or open, and never
-  // with reduced motion
-  const canPlay = !reduced && inView && tabShown && arrived && open === null && !holding
+  // nothing else is going on: not while a card is in hand or open (or the
+  // open view is still going), and never with reduced motion
+  const canPlay = !reduced && inView && tabShown && arrived && view === null && !holding
   const playing = canPlay ? (hover ?? turn) : null
 
   // Each card in turn, for TURN_MS. Not while the mouse rests on one: then
@@ -406,13 +418,14 @@ export default function Board({ items }: { items: BoardItem[] }) {
     return () => window.clearTimeout(t)
   }, [canPlay, hover, turn, n])
 
-  // The card under the mouse rises at once, and plays after a moment
+  // The card under the mouse rises at once, and plays after a moment. (A
+  // card the open card still lingers over rises once it's handed back.)
   const hoverOn = (i: number | null) => {
     if (hovered.current === i) return
     const engine = engineRef.current
     if (hovered.current !== null) engine?.setRise(hovered.current, false)
     hovered.current = i
-    if (i !== null) engine?.setRise(i, true)
+    if (i !== null && cover.current?.i !== i) engine?.setRise(i, true)
     window.clearTimeout(hoverTimer.current)
     hoverTimer.current = window.setTimeout(() => startTransition(() => setHover(i)), HOVER_MS)
   }
@@ -456,8 +469,13 @@ export default function Board({ items }: { items: BoardItem[] }) {
     openRef.current = i
     hoverOn(null)
     // React builds the open view in short slices, outside the tap, so the
-    // frame the tap lands in isn't held up
-    startTransition(() => setOpen(i))
+    // frame the tap lands in isn't held up. (A new view: one still lingering
+    // goes, and hands its card back.)
+    const n = ++views.current
+    startTransition(() => {
+      setOpen(i)
+      setView({ i, n })
+    })
   }
 
   // Where a card lies on the board, on screen, for the open view
@@ -478,10 +496,14 @@ export default function Board({ items }: { items: BoardItem[] }) {
     setOpen(null)
   }
 
+  // The open view has gone (unless another has taken its place)
+  const gone = (n: number) => setView((v) => (v?.n === n ? null : v))
+
   // ---- pointers ------------------------------------------------------------------
 
   const pickUp = (g: CardGesture, id: number, x: number, y: number, t: number) => {
     window.clearTimeout(g.timer)
+    if (cover.current?.i === g.i) cover.current.end()
     g.state = "held"
     hoverOn(null)
     engineRef.current?.grab(g.i, x, y, t)
@@ -701,6 +723,7 @@ export default function Board({ items }: { items: BoardItem[] }) {
     if (!move) return
     e.preventDefault()
     arrive()
+    if (cover.current?.i === i) cover.current.end()
     engineRef.current?.nudge(i, move[0], move[1])
   }
 
@@ -843,14 +866,25 @@ export default function Board({ items }: { items: BoardItem[] }) {
         </div>
       </div>
 
-      {open !== null && items[open] && (
+      {view && items[view.i] && (
         <BoardOpen
-          item={items[open]}
-          place={() => placeOf(open)}
+          key={view.n}
+          item={items[view.i]}
+          place={() => placeOf(view.i)}
           reduced={reduced}
-          onLift={() => engineRef.current?.setAway(open, true)}
-          onBack={() => engineRef.current?.setAway(open, false)}
+          onLift={() => engineRef.current?.setAway(view.i, true)}
+          onCover={(end) => {
+            cover.current = { i: view.i, end }
+            engineRef.current?.setAway(view.i, false, true)
+          }}
+          onBack={() => {
+            if (cover.current?.i === view.i) cover.current = null
+            engineRef.current?.setAway(view.i, false)
+            // The mouse came to rest on it while it was covered
+            if (hovered.current === view.i) engineRef.current?.setRise(view.i, true)
+          }}
           onClosed={closed}
+          onGone={() => gone(view.n)}
         />
       )}
     </div>
