@@ -173,8 +173,11 @@ def read_frames(path, size, at=None):
 def encoder(path, size, fps=30, keyframe_at=None):
     w, h = size
     # A keyframe where the site starts the video from, so starting there (and
-    # going back there) needs only that one frame decoded
-    keys = ["-force_key_frames", str(keyframe_at)] if keyframe_at else []
+    # going back there) needs only that one frame decoded. It goes on the
+    # frame showing at that moment, picked by its number: given the moment
+    # itself, ffmpeg puts it on the first frame from then on, the next one,
+    # unless the moment falls just as a frame starts.
+    keys = ["-force_key_frames", f"expr:eq(n,{int(keyframe_at * fps + 1e-6)})"] if keyframe_at else []
     args = {
         ".mp4": ["-c:v", "libx264", "-preset", "slow", "-crf", "22", "-pix_fmt", "yuv420p",
                  "-profile:v", "high", "-movflags", "+faststart", "-an"],
