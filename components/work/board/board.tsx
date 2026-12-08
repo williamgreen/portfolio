@@ -889,7 +889,14 @@ export default function Board({ items }: { items: BoardItem[] }) {
           item={items[view.i]}
           place={() => placeOf(view.i)}
           reduced={reduced}
-          onLift={() => engineRef.current?.setAway(view.i, true)}
+          onLift={() => {
+            // Taken up, it's put on top of the others, as a card that's been
+            // picked up is: it comes back down on top of them, and as it
+            // lingers there, it's that card, not one that was over it, that's
+            // under the pointer
+            engineRef.current?.setAway(view.i, true)
+            engineRef.current?.raise(view.i)
+          }}
           onCover={(end) => {
             cover.current = { i: view.i, end }
             engineRef.current?.setAway(view.i, false, true)
