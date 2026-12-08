@@ -7,6 +7,8 @@ work sits on it as bare screens and UI panels, never as device renders:
   macro-screen.*    Macro's screen, cut out of its cover video. The site lays
                     it out as a phone screen (see components/work/card-face
                     and components/work/board/board-card-face).
+  macro-board.*     The same screen, cut as a loop as long as one of the
+                    board's turns, which ends on the still it starts from.
   scene-*.png       Scene's screens, cut out of the app's own screenshots.
   ravelin-card.*    Ravelin and GetGround: panels lifted out of the cover
   getground-card.*  videos and stacked as white cards on the background, so
@@ -22,6 +24,7 @@ Needs ffmpeg, numpy and Pillow. Run from the repository root:
 
   python3 scripts/make-work-art.py                  # everything
   python3 scripts/make-work-art.py ravelin          # one piece
+  python3 scripts/make-work-art.py macro-board      # Macro's board loop
   python3 scripts/make-work-art.py --format board   # the board's 4:3 art only
   python3 scripts/make-work-art.py --format board --theme dark   # its dark art
   python3 scripts/make-work-art.py --preview DIR    # stills only, into DIR
@@ -55,6 +58,23 @@ BG_DARK = (26, 26, 26)
 MACRO_SCREEN = (254, 164, 826, 1080)
 MACRO_STILL_AT = 0.3  # the calories screen
 MACRO_RADIUS = 0.139  # the screen's corner radius, as a share of its width
+# Macro's loop for the homepage board. The board gives each card a turn
+# (`turn`, in seconds: TURN_MS in components/work/board/board.tsx), starting
+# its video from the still's moment and going back there at the end. The
+# full clip is somewhere else entirely a turn after the still (on its protein
+# screen), so the board has a loop of its own exactly one turn long, which
+# comes back round to the still: the calories count up from 0 to 520
+# (`count`, in the cover video's seconds) and rest there on the still's
+# picture (`hold`, in seconds); then the 520 fades back to 0 (`fade`), the
+# way the app moves between its own steps, and round it goes. The still's
+# moment in the loop is `still_at`, in the middle of the rest, so a turn that
+# starts playing a little late still ends on the still's picture. The count
+# starts once the app's sheet has settled, so nothing but the number moves as
+# it goes back.
+MACRO_BOARD = dict(turn=4.5, count=(12.6, 15.5), hold=0.9, fade=0.4, still_at=3.6)
+# The rows of Macro's screen its big number sits in, between its label and
+# its unit
+MACRO_DIGITS = (520, 715)
 
 # Scene's screen inside its 1660x3372 device renders
 SCENE_SCREEN = (104, 61, 1556, 3211)
@@ -193,8 +213,9 @@ def save_jpg(frame, path):
 # Macro: the bare screen
 
 
-def macro(preview=None):
-    src = WORK / "macro-cover.mp4"
+def macro_crop():
+    """Cuts Macro's screen out of a frame of its cover video. Returns the
+    cutter and the screen's size."""
     x0, y0, x1, y1 = MACRO_SCREEN
     # The bezel shows in the screen's top corners. The site rounds the screen
     # off with the same radius, so they're painted white to leave no dark edge.
@@ -209,12 +230,67 @@ def macro(preview=None):
         f[outside] = 255
         return f
 
+    return crop, (w, h)
+
+
+def macro(preview=None):
+    src = WORK / "macro-cover.mp4"
+    crop, size = macro_crop()
     still = crop(next(read_frames(src, (SRC, SRC), MACRO_STILL_AT)))
     if preview:
         Image.fromarray(still).save(preview / "macro-screen.png")
         return
     save_jpg(still, WORK / "macro-screen.jpg")
-    write_video("macro-screen", (crop(f) for f in read_frames(src, (SRC, SRC))), (x1 - x0, y1 - y0))
+    write_video("macro-screen", (crop(f) for f in read_frames(src, (SRC, SRC))), size)
+
+
+def macro_board(preview=None, fps=30):
+    """Macro's loop for the board (see MACRO_BOARD). Its still is
+    macro-screen.jpg, the picture it rests on."""
+    src = WORK / "macro-cover.mp4"
+    crop, size = macro_crop()
+    start, end = (round(t * fps) for t in MACRO_BOARD["count"])
+    still = round(MACRO_STILL_AT * fps)
+    # The cover video comes back round to the still's picture at its end, so
+    # the count runs on into its first frames, up to the still's
+    keep = {}
+    for k, f in enumerate(read_frames(src, (SRC, SRC))):
+        if k <= still or start <= k < end:
+            keep[k] = crop(f)
+    rest, zero = keep[still], keep[start]
+    loop = [keep[k] for k in range(start, end)] + [keep[k] for k in range(still)]
+    loop += [rest] * round(MACRO_BOARD["hold"] * fps)
+    # Back to 0: the 520 and its green fade away, then the 0 fades in. It goes
+    # through the 0's picture with its number painted out, so the two numbers
+    # never show through each other. The last frame all but finishes it: the
+    # loop's first frame does.
+    blank = zero.copy()
+    y0, y1 = MACRO_DIGITS
+    ink = zero[y0:y1].min(axis=2) < 200
+    ys, xs = np.nonzero(ink)
+    top, bottom = y0 + ys.min() - 10, y0 + ys.max() + 11
+    left, right = xs.min() - 10, xs.max() + 11
+    blank[top:bottom, left:right] = zero[top, left]
+
+    def mix(p, q, t):
+        t = t * t * (3 - 2 * t)  # eased in and out
+        p, q = p.astype(np.float32), q.astype(np.float32)
+        return np.clip(p + (q - p) * t + 0.5, 0, 255).astype(np.uint8)
+
+    n = round(MACRO_BOARD["fade"] * fps)
+    out = n // 2
+    loop += [mix(rest, blank, (j + 1) / out) for j in range(out)]
+    loop += [mix(blank, zero, (j + 1) / (n - out + 1)) for j in range(n - out)]
+    turn = MACRO_BOARD["turn"]
+    if len(loop) != round(turn * fps):
+        sys.exit(f"macro-board is {len(loop) / fps}s long, not one turn ({turn}s)")
+    at = round(MACRO_BOARD["still_at"] * fps)
+    if not np.array_equal(loop[at], rest):
+        sys.exit("macro-board: still_at isn't in the rest on the still's picture")
+    if preview:
+        Image.fromarray(loop[at]).save(preview / "macro-board.png")
+        return
+    write_video("macro-board", iter(loop), size, keyframe_at=MACRO_BOARD["still_at"])
 
 
 # --------------------------------------------------------------------------
@@ -395,7 +471,7 @@ def main():
         default="all",
         help="which of the board art's themes to make (the lab's cards are light only)",
     )
-    parser.add_argument("pieces", nargs="*", default=["macro", "scene", "ravelin", "getground"])
+    parser.add_argument("pieces", nargs="*", default=["macro", "macro-board", "scene", "ravelin", "getground"])
     args = parser.parse_args()
     preview = None
     if args.preview:
@@ -406,6 +482,8 @@ def main():
         print(f"{piece}…", flush=True)
         if piece == "macro":
             macro(preview)
+        elif piece == "macro-board":
+            macro_board(preview)
         elif piece == "scene":
             scene(args.scene_src, preview)
         else:
