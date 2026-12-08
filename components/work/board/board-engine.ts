@@ -358,9 +358,33 @@ export class BoardEngine {
     const b = this.bodies[i]
     if (!b) return
     this.land(i)
+    // Lifted off, it comes to rest at once where it was going, out of sight.
+    // The open card goes back down onto it where it lies when it closes, and
+    // one opened while it was still settling (a tap lifts it a moment and
+    // puts it back: see putBack) would otherwise settle on while it's open,
+    // and lie a little way from where the open card, closed straight away,
+    // lands.
+    if (away) this.rest(i)
     b.away = away
     b.covered = !away && covered
     this.render(i)
+  }
+
+  // Brings a card that's still moving straight to rest: at the end of its
+  // glide, or where it is if it's sliding, lying flat on the board and not
+  // risen (not one in hand: that's where the pointer has it)
+  private rest(i: number) {
+    const b = this.bodies[i]
+    if (b.mode === "held") return
+    const moving = b.mode !== "rest"
+    if (b.mode === "glide" && b.glide) {
+      const to = b.glide.to
+      Object.assign(b, { x: to.x, y: to.y, r: to.r })
+    } else if (b.mode === "free") Object.assign(b, keepOn({ x: b.x, y: b.y, r: b.turn }, this.size))
+    Object.assign(b, { turn: b.r, tilt: 0, vr: 0, vx: 0, vy: 0, h: b.hTo, vh: 0, rise: b.riseTo, vRise: 0 })
+    b.mode = "rest"
+    b.glide = null
+    if (moving) this.cb.onRest?.(i)
   }
 
   // ---- stacking --------------------------------------------------------------------
