@@ -67,9 +67,11 @@ interface Body {
   // it has keyboard focus), so it can go back there
   zBefore: number | null
   // Shown once it has arrived; hidden while it's open (lifted off the board
-  // into the open view)
+  // into the open view), and while the open card, back down, still lies over
+  // it (covered: by then it's back in reach)
   shown: boolean
   away: boolean
+  covered: boolean
   arrival: Animation | null
 }
 
@@ -166,6 +168,7 @@ function body(): Body {
     zBefore: null,
     shown: false,
     away: false,
+    covered: false,
     arrival: null,
   }
 }
@@ -348,12 +351,15 @@ export class BoardEngine {
   // ---- the open view -------------------------------------------------------------
 
   // Hides a card while it's open (it has been lifted off the board into the
-  // open view), and shows it again once it's back
-  setAway(i: number, away: boolean) {
+  // open view), and shows it again once it's back. Back but covered, it's
+  // still hidden, under the open card lingering over it (see BoardOpen's
+  // close), but a pointer can reach it again, as it's what's seen there.
+  setAway(i: number, away: boolean, covered = false) {
     const b = this.bodies[i]
     if (!b) return
     this.land(i)
     b.away = away
+    b.covered = !away && covered
     this.render(i)
   }
 
@@ -754,7 +760,7 @@ export class BoardEngine {
     const w = this.written[i]
     const t = this.transform(i)
     if (w.t !== t) el.card.style.transform = w.t = t
-    const o = b.shown && !b.away ? "1" : "0"
+    const o = b.shown && !b.away && !b.covered ? "1" : "0"
     if (w.o !== o) el.card.style.opacity = w.o = o
     const z = String(b.z)
     if (w.z !== z) el.card.style.zIndex = w.z = z

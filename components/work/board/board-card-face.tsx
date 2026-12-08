@@ -45,8 +45,9 @@ const SCREEN_EDGE = cn(
 )
 
 // A video that has stopped fades back out to the still this fast, once it's
-// showing the still's picture again (see BoardVideo)
-const HAND_BACK_MS = 150
+// showing the still's picture again (see BoardVideo), as the open card's
+// does once it's back down (see BoardOpen)
+export const HAND_BACK_MS = 150
 // If going back to the still's picture takes longer than this, it fades out
 // anyway
 const HAND_BACK_WAIT_MS = 600
@@ -76,27 +77,25 @@ function useLinger(on: boolean, ms: number) {
 // would show two pictures through each other for a moment. Then it goes, so
 // only the card that's playing is decoding video.
 //
-// Unless it's told to fade straight out (fadeOnStop), from wherever it had
-// got to, as the open card's is: that one stops at any moment, as the card
-// starts back down, and going back to the still's moment first would change
-// the whole picture at once on the biggest thing on the screen. A brief
-// fade, while the card is on the move, is the gentler of the two. It waits a
-// few frames to start, until the card is half way down and much smaller, so
-// there's far less video to blend into each frame while the rest of the open
-// view fades too. Then it stays, paused and clear, until the open card goes:
-// taken off the page as it finished fading, it would have the browser lay
-// out and paint the card again while it's still on its way down.
+// Unless it's told to hold (holdOnStop), as the open card's is: that one
+// stops at any moment, as the card starts back down, and going back to the
+// still's moment first would change the whole picture at once on the
+// biggest thing on the screen. So it pauses where it is and stays just as
+// it is, showing that frame, until the open view fades it out, once the
+// card is back down and small, and goes. (Faded on the way down, it has the
+// browser blend a big video into every frame of the flight; taken off the
+// page on the way, it has it lay out and paint the card again.)
 function BoardVideo({
   sources,
   startAt = 0,
   playing,
-  fadeOnStop = false,
+  holdOnStop = false,
   className,
 }: {
   sources: string[]
   startAt?: number
   playing: boolean
-  fadeOnStop?: boolean
+  holdOnStop?: boolean
   className?: string
 }) {
   // There while it plays, and until it has handed back to the still
@@ -128,12 +127,8 @@ function BoardVideo({
       setMounted(false)
       return
     }
-    // Fading straight out: the fade is set going in the render that stopped
-    // it (see `visible` below), and it stays (see above)
-    if (fadeOnStop) {
-      show(false)
-      return
-    }
+    // Held: it stays as it is, paused (see above)
+    if (holdOnStop) return
     let done = false
     let gone = 0
     const handBack = () => {
@@ -161,12 +156,7 @@ function BoardVideo({
       window.clearTimeout(gone)
       window.clearTimeout(giveUp)
     }
-  }, [playing, mounted, startAt, fadeOnStop])
-
-  // Showing over the still. Told to fade straight out, it stops showing in
-  // the same render as it stops playing, so the fade is timed from whatever
-  // stopped it rather than from a render later.
-  const visible = shown && (playing || !fadeOnStop)
+  }, [playing, mounted, startAt, holdOnStop])
 
   if (!mounted) return null
   return (
@@ -184,10 +174,7 @@ function BoardVideo({
       onPlaying={() => show(true)}
       className={cn(
         "absolute inset-0 h-full w-full object-cover transition-opacity",
-        visible ? "opacity-100 duration-300" : "opacity-0 duration-150",
-        // Fading straight out, it waits for the card to get under way (see
-        // above). Only on the way out: it fades in as soon as it plays.
-        fadeOnStop && !visible && "[transition-delay:60ms]",
+        shown ? "opacity-100 duration-300" : "opacity-0 duration-150",
         className,
       )}
     >
@@ -208,9 +195,9 @@ interface BoardCardFaceProps {
   // lift one after another. Only one card should be playing at a time. Off,
   // it shows its still.
   playing: boolean
-  // Stopped, its video fades straight out over the still, from wherever it
-  // had got to (see BoardVideo), as the open card's does
-  fadeOnStop?: boolean
+  // Stopped, its video holds the frame it had got to, for whatever's showing
+  // the card to fade out (see BoardVideo), as the open card's does
+  holdOnStop?: boolean
   // About how wide the card is drawn, in CSS px, for picking image sizes
   width: number
   priority?: boolean
@@ -226,7 +213,7 @@ interface BoardCardFaceProps {
 // The face has no shadow of its own: an outset shadow on something whose
 // content changes (a video playing) has the browser repaint the whole card
 // every frame, so the shadows are on elements of their own beside it.
-function BoardCardFace({ item, playing, fadeOnStop, width, priority, className }: BoardCardFaceProps) {
+function BoardCardFace({ item, playing, holdOnStop, width, priority, className }: BoardCardFaceProps) {
   const { resolvedTheme } = useTheme()
   const art = item.board
   if (!art) return null
@@ -265,7 +252,7 @@ function BoardCardFace({ item, playing, fadeOnStop, width, priority, className }
               className="hidden object-cover dark:block"
             />
           )}
-          {video && <BoardVideo sources={video} startAt={art.stillAt} playing={playing} fadeOnStop={fadeOnStop} />}
+          {video && <BoardVideo sources={video} startAt={art.stillAt} playing={playing} holdOnStop={holdOnStop} />}
         </>
       )}
 
@@ -288,7 +275,7 @@ function BoardCardFace({ item, playing, fadeOnStop, width, priority, className }
               sources={video}
               startAt={art.stillAt}
               playing={playing}
-              fadeOnStop={fadeOnStop}
+              holdOnStop={holdOnStop}
               className="object-top"
             />
           )}
