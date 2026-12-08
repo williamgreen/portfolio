@@ -66,6 +66,10 @@ export interface WorkBoardArt {
   // Where in the video (seconds) the still was taken, so playing starts
   // from the same picture
   stillAt?: number
+  // The stretch of the video (seconds, from and to) that shows the still's
+  // picture, if most of it doesn't (Macro's count): stopped outside it, the
+  // card fades from where it got to (see BoardVideo)
+  rest?: [number, number]
   // "full" only: the same art made for the dark theme, its grey a dark one
   dark?: { image: string; video?: string[] }
 }
@@ -116,6 +120,7 @@ type WorkFrontmatter = {
   boardScreens?: string[]
   boardPoster?: string
   boardStillAt?: number
+  boardRest?: [number, number]
   boardVideo?: string | string[]
   boardDark?: string
   boardDarkVideo?: string | string[]
@@ -193,6 +198,7 @@ function parseWorkFile(filename: string): WorkItem {
           screens: frontmatter.boardScreens,
           poster: frontmatter.boardPoster,
           stillAt: frontmatter.boardStillAt,
+          rest: frontmatter.boardRest,
           video: frontmatter.boardVideo ? [frontmatter.boardVideo].flat() : undefined,
           dark: frontmatter.boardDark
             ? {

@@ -76,7 +76,11 @@ function useLinger(on: boolean, ms: number) {
 // Stopped, it's paused and taken back to that moment, and only fades out
 // once that's the picture it shows: fading out from wherever it had got to
 // would show two pictures through each other for a moment. Then it goes, so
-// only the card that's playing is decoding video.
+// only the card that's playing is decoding video. But a video with a rest
+// (the stretch of it that shows the still's picture: Macro's, whose count
+// runs up to the still's number) that's stopped outside it fades out from
+// where it is: going back would change the picture at once, the number and
+// all, which shows more than a moment's fade from one to the other.
 //
 // Unless it's told to hold (holdOnStop), as the open card's is: that one
 // stops at any moment, as the card starts back down, and going back to the
@@ -90,12 +94,14 @@ function useLinger(on: boolean, ms: number) {
 function BoardVideo({
   sources,
   startAt = 0,
+  rest,
   playing,
   holdOnStop = false,
   className,
 }: {
   sources: string[]
   startAt?: number
+  rest?: [number, number]
   playing: boolean
   holdOnStop?: boolean
   className?: string
@@ -106,6 +112,8 @@ function BoardVideo({
   const [shown, setShown] = useState(false)
   const shownRef = useRef(false)
   const ref = useRef<HTMLVideoElement>(null)
+  // All of it, without a rest of its own
+  const [restFrom, restTo] = rest ?? [0, Infinity]
 
   const show = (on: boolean) => {
     shownRef.current = on
@@ -148,8 +156,12 @@ function BoardVideo({
         frame = requestAnimationFrame(handBack)
       })
     }
-    video.addEventListener("seeked", onSeeked, { once: true })
-    video.currentTime = startAt
+    const at = video.currentTime
+    if (at < restFrom || at >= restTo) handBack()
+    else {
+      video.addEventListener("seeked", onSeeked, { once: true })
+      video.currentTime = startAt
+    }
     const giveUp = window.setTimeout(handBack, HAND_BACK_WAIT_MS)
     return () => {
       done = true
@@ -158,7 +170,7 @@ function BoardVideo({
       window.clearTimeout(gone)
       window.clearTimeout(giveUp)
     }
-  }, [playing, mounted, startAt, holdOnStop])
+  }, [playing, mounted, startAt, restFrom, restTo, holdOnStop])
 
   if (!mounted) return null
   return (
@@ -254,7 +266,15 @@ function BoardCardFace({ item, playing, holdOnStop, width, priority, className }
               className="hidden object-cover dark:block"
             />
           )}
-          {video && <BoardVideo sources={video} startAt={art.stillAt} playing={playing} holdOnStop={holdOnStop} />}
+          {video && (
+            <BoardVideo
+              sources={video}
+              startAt={art.stillAt}
+              rest={art.rest}
+              playing={playing}
+              holdOnStop={holdOnStop}
+            />
+          )}
         </>
       )}
 
@@ -276,6 +296,7 @@ function BoardCardFace({ item, playing, holdOnStop, width, priority, className }
             <BoardVideo
               sources={video}
               startAt={art.stillAt}
+              rest={art.rest}
               playing={playing}
               holdOnStop={holdOnStop}
               className="object-top"

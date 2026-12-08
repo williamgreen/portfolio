@@ -27,6 +27,9 @@ boardPoster: /images/work/macro-board-poster.jpg
 # The board's own loop, one turn long, which comes back round to the still
 # (see MACRO_BOARD in scripts/make-work-art.py)
 boardStillAt: 3.6
+# Where the loop shows the still's picture: from the end of the count, which
+# settles on 520 at 2.6s, to the start of the fade back to 0, at 4.1s
+boardRest: [2.6, 4.1]
 boardVideo:
   - /images/work/macro-board.mp4
   - /images/work/macro-board.webm
