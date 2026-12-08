@@ -896,6 +896,10 @@ export default function Board({ items }: { items: BoardItem[] }) {
             // under the pointer
             engineRef.current?.setAway(view.i, true)
             engineRef.current?.raise(view.i)
+            // And kept on top, as where the cards are is kept: a moment
+            // later, as a card that's come to rest is (see onRest)
+            window.clearTimeout(saveTimer.current)
+            saveTimer.current = window.setTimeout(save, SAVE_MS)
           }}
           onCover={(end) => {
             cover.current = { i: view.i, end }
