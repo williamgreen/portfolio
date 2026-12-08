@@ -114,6 +114,11 @@ function BoardVideo({
   const [shown, setShown] = useState(false)
   const shownRef = useRef(false)
   const ref = useRef<HTMLVideoElement>(null)
+  // Set going and not playing yet. Only the first 'playing' after that says
+  // it has started: a looping video fires another each time it comes back
+  // round, and one after any stall, and passed on, those would time the
+  // board's turn again from there.
+  const starting = useRef(false)
   // All of it, without a rest of its own
   const [restFrom, restTo] = rest ?? [0, Infinity]
 
@@ -187,8 +192,15 @@ function BoardVideo({
       playsInline
       preload="auto"
       aria-hidden="true"
+      // Each time it's set going from paused (by autoPlay or play()), and
+      // only then, 'play' comes before its first 'playing'
+      onPlay={() => {
+        starting.current = true
+      }}
       onPlaying={() => {
         show(true)
+        if (!starting.current) return
+        starting.current = false
         onPlaying?.()
       }}
       className={cn(
