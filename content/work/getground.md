@@ -25,7 +25,7 @@ cardVideo:
 board: /images/work/getground-board.jpg
 boardLayout: full
 boardPoster: /images/work/getground-board-poster.jpg
-boardStillAt: 7.5  # where the board card plays from: the still's moment, just before the charts clear and draw again (the 9s video loops)
+boardStillAt: 7.2  # where the board card plays from: the still's moment, the last before the charts start to clear and draw again (the 9s video loops)
 boardVideo:
   - /images/work/getground-board.mp4
   - /images/work/getground-board.webm
