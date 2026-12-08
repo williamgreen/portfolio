@@ -411,11 +411,27 @@ export default function Board({ items }: { items: BoardItem[] }) {
   const playing = canPlay ? (hover ?? turn) : null
 
   // Each card in turn, for TURN_MS. Not while the mouse rests on one: then
-  // that one plays, for as long as it's there.
+  // that one plays, for as long as it's there. A card with a video has its
+  // turn timed again from when the video starts playing, so one that starts
+  // late still plays for the whole turn: Macro's comes back round to its
+  // still at the end of a turn, and cut short, it would stop part way
+  // through its count.
+  const turnStarted = useRef<(i: number) => void>(() => {})
   useEffect(() => {
     if (!canPlay || hover !== null) return
-    const t = window.setTimeout(() => startTransition(() => setTurn((k) => (k + 1) % n)), TURN_MS)
-    return () => window.clearTimeout(t)
+    const next = () => startTransition(() => setTurn((k) => (k + 1) % n))
+    let t = window.setTimeout(next, TURN_MS)
+    let started = false
+    turnStarted.current = (i) => {
+      if (i !== turn || started) return
+      started = true
+      window.clearTimeout(t)
+      t = window.setTimeout(next, TURN_MS)
+    }
+    return () => {
+      window.clearTimeout(t)
+      turnStarted.current = () => {}
+    }
   }, [canPlay, hover, turn, n])
 
   // The card under the mouse rises at once, and plays after a moment. (A
@@ -756,6 +772,7 @@ export default function Board({ items }: { items: BoardItem[] }) {
         if ((e.target as Element).matches(":focus-visible")) engineRef.current?.raise(i, true)
       },
       blur: (i) => engineRef.current?.lower(i),
+      started: (i) => turnStarted.current(i),
     }),
     [],
   )

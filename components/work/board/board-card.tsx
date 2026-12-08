@@ -1,6 +1,6 @@
 "use client"
 
-import { memo, type CSSProperties } from "react"
+import { memo, useCallback, type CSSProperties } from "react"
 import { cn } from "@/lib/utils"
 import BoardCardFace, { CARD_RADIUS, type BoardItem } from "./board-card-face"
 import type { Spot } from "./layout"
@@ -16,6 +16,8 @@ export interface CardEvents {
   key: (i: number, e: React.KeyboardEvent) => void
   focus: (i: number, e: React.FocusEvent) => void
   blur: (i: number, e: React.FocusEvent) => void
+  // Its video has started playing
+  started: (i: number) => void
 }
 
 // A card at rest: a hairline ring and a soft, low shadow. In the dark the
@@ -70,6 +72,9 @@ export const BoardCard = memo(function BoardCard({
   priority?: boolean
   on: CardEvents
 }) {
+  // The same each time it draws, so the face (which only draws itself again
+  // when its own props change) doesn't draw again with it
+  const started = useCallback(() => on.started(i), [on, i])
   return (
     <li
       ref={(el) => on.setCard(i, el)}
@@ -142,7 +147,14 @@ export const BoardCard = memo(function BoardCard({
             the card. (Set on the face rather than as a rule for everything
             inside the button: a rule for every element is checked against
             every element the browser restyles, on any frame.) */}
-        <BoardCardFace item={item} playing={playing} width={width} priority={priority} className="pointer-events-none" />
+        <BoardCardFace
+          item={item}
+          playing={playing}
+          onPlaying={started}
+          width={width}
+          priority={priority}
+          className="pointer-events-none"
+        />
       </button>
     </li>
   )
