@@ -496,7 +496,8 @@ export default function BoardOpen({
       tabIndex={-1}
       // No click spark (see ClickSpark): a click on the page round the card
       // closes it, and a spark would size its full-screen canvas and draw it
-      // again on every frame of the card's way back down
+      // again on every frame of the card's way back down. (None anywhere on
+      // the page, either, while this is on it.)
       data-no-spark
       // Nothing here zooms, and nothing moves under a finger (but see the
       // room below): a finger on it doesn't scroll the page behind
