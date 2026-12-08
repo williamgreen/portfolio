@@ -36,9 +36,38 @@ export interface WorkItem {
   coverVideo?: string[]
   coverPoster?: string
   coverBleed?: boolean
-  // The portrait card used by the homepage deck (see scripts/make-work-art.py)
+  // The portrait card used by the lab's decks (see scripts/make-work-art.py)
   card?: WorkCardArt
+  // The landscape card the homepage lays on its board
+  board?: WorkBoardArt
+  // Icon packs only: the app the icons are for, as its name reads on a home
+  // screen, and the pack's icon
+  appName?: string
+  icon?: string
   body: string
+}
+
+// A card on the homepage board: 4:3, the same plain grey as every card, with
+// the work on it as bare screens and UI, as on ch.sh's index
+export interface WorkBoardArt {
+  // How the work sits on the grey: "phone" is one bare screen, centred and
+  // running off the bottom; "screens" is several screens side by side; "full"
+  // is art made at 4:3 with the grey already in it (by
+  // scripts/make-work-art.py --format board)
+  layout: "phone" | "screens" | "full"
+  // The still, shown until the card plays: the finished state of the video,
+  // or the first screen
+  image: string
+  // "screens" only: the screens after the first, left to right
+  screens?: string[]
+  // First frame of the video
+  poster?: string
+  video?: string[]
+  // Where in the video (seconds) the still was taken, so playing starts
+  // from the same picture
+  stillAt?: number
+  // "full" only: the same art made for the dark theme, its grey a dark one
+  dark?: { image: string; video?: string[] }
 }
 
 export interface WorkCardArt {
@@ -82,6 +111,16 @@ type WorkFrontmatter = {
   cardStillAt?: number
   cardVideo?: string | string[]
   cardScreens?: string[]
+  board?: string
+  boardLayout?: WorkBoardArt["layout"]
+  boardScreens?: string[]
+  boardPoster?: string
+  boardStillAt?: number
+  boardVideo?: string | string[]
+  boardDark?: string
+  boardDarkVideo?: string | string[]
+  appName?: string
+  icon?: string
 }
 
 function getPngSize(filePath: string): { width: number; height: number } {
@@ -147,8 +186,31 @@ function parseWorkFile(filename: string): WorkItem {
           screens: frontmatter.cardScreens,
         }
       : undefined,
+    board: frontmatter.board
+      ? {
+          layout: frontmatter.boardLayout ?? "full",
+          image: frontmatter.board,
+          screens: frontmatter.boardScreens,
+          poster: frontmatter.boardPoster,
+          stillAt: frontmatter.boardStillAt,
+          video: frontmatter.boardVideo ? [frontmatter.boardVideo].flat() : undefined,
+          dark: frontmatter.boardDark
+            ? {
+                image: frontmatter.boardDark,
+                video: frontmatter.boardDarkVideo ? [frontmatter.boardDarkVideo].flat() : undefined,
+              }
+            : undefined,
+        }
+      : undefined,
+    appName: frontmatter.appName,
+    icon: frontmatter.icon,
     body: content.trim(),
   }
+}
+
+// Lowest deck number first, then anything without one
+function byDeck(a: WorkItem, b: WorkItem) {
+  return (a.deck ?? Number.MAX_SAFE_INTEGER) - (b.deck ?? Number.MAX_SAFE_INTEGER)
 }
 
 function sortWorkItems(items: WorkItem[]): WorkItem[] {
@@ -171,10 +233,24 @@ export async function getWorkItems(): Promise<WorkItem[]> {
   return sortWorkItems(files.map(parseWorkFile))
 }
 
-// Everything with a card, in the order the homepage deck deals it
+// Everything with a card, in the order the lab's decks deal it
 export async function getDeckItems(): Promise<WorkItem[]> {
   const items = (await getWorkItems()).filter((item) => item.card)
-  return items.sort((a, b) => (a.deck ?? Number.MAX_SAFE_INTEGER) - (b.deck ?? Number.MAX_SAFE_INTEGER))
+  return items.sort(byDeck)
+}
+
+// The work laid out on the homepage board (the apps and case studies, not
+// the icon packs), in the same order as the decks. The board's layouts place
+// the cards by this order.
+export async function getBoardItems(): Promise<WorkItem[]> {
+  const items = (await getWorkItems()).filter((item) => item.board)
+  return items.sort(byDeck)
+}
+
+// The free icon packs, shown under the board as app icons
+export async function getIconPacks(): Promise<WorkItem[]> {
+  const items = (await getWorkItems()).filter((item) => item.kind === "icons" && item.icon)
+  return items.sort(byDeck)
 }
 
 export async function getCaseStudies(): Promise<WorkItem[]> {

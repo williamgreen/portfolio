@@ -8,4 +8,6 @@ price: Free
 link: https://willgreen.gumroad.com/l/garmin
 card: /garmin-icons.png
 cardLayout: icon
+appName: Garmin
+icon: /garmin-icons.png
 ---

@@ -21,4 +21,11 @@ cardStillAt: 0.3  # seconds into the video where the card's still was taken
 cardVideo:
   - /images/work/macro-screen.mp4
   - /images/work/macro-screen.webm
+board: /images/work/macro-screen.jpg
+boardLayout: phone
+boardPoster: /images/work/macro-screen-poster.jpg
+boardStillAt: 0.3
+boardVideo:
+  - /images/work/macro-screen.mp4
+  - /images/work/macro-screen.webm
 ---

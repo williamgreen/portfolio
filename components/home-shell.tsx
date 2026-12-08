@@ -8,9 +8,9 @@ import AnimateOnScroll from "@/components/animate-on-scroll";
 import GithubContributions from "@/components/github-contributions";
 import { GITHUB_USERNAME, getRecentContributions } from "@/lib/github";
 
-// The homepage around its Work section. The homepage puts the fanned deck in
-// that slot; the lab pages put their own ideas there, so each can be tried
-// out in place.
+// The homepage around its Work section. The homepage puts its board of work
+// and the free icon packs in that slot; the lab pages put their own ideas
+// there, so each can be tried out in place.
 export default async function HomeShell({
   work,
   above,
@@ -22,8 +22,9 @@ export default async function HomeShell({
   const contributions = await getRecentContributions(14);
 
   return (
-    // overflow-x-clip: the work table runs the full width of the window,
-    // which can be a scrollbar's width wider than the page
+    // overflow-x-clip: some of the lab's ideas run the full width of the
+    // window, which can be a scrollbar's width wider than the page. (The
+    // homepage's own work stays inside the column.)
     <div className="min-h-screen bg-background text-foreground pb-24 overflow-x-clip">
       {above}
       <div className="max-w-2xl mx-auto px-6 py-12">
@@ -171,8 +172,7 @@ export default async function HomeShell({
           </section>
         </AnimateOnScroll>
 
-        {/* Work Section: apps, case studies and free downloads, all dealt
-            out on one table */}
+        {/* Work Section: the apps and case studies, and the free downloads */}
         <AnimateOnScroll loadOnMount={true}>
           <section id="work" className="mb-16 scroll-mt-28">
             <div className="flex items-center justify-between mb-4">

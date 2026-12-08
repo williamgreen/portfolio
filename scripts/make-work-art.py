@@ -5,20 +5,26 @@ Every card shares one plain background, like the panels on ch.sh, and the
 work sits on it as bare screens and UI panels, never as device renders:
 
   macro-screen.*    Macro's screen, cut out of its cover video. The site lays
-                    it out as a phone screen (see components/work/card-face).
+                    it out as a phone screen (see components/work/card-face
+                    and components/work/board/board-card-face).
   scene-*.png       Scene's screens, cut out of the app's own screenshots.
   ravelin-card.*    Ravelin and GetGround: panels lifted out of the cover
   getground-card.*  videos and stacked as white cards on the background, so
-                    their graphs still draw in.
+                    their graphs still draw in. Made in two shapes: -card for
+  ravelin-board.*   the lab's portrait (4:5) cards, and -board for the
+  getground-board.* homepage board's landscape (4:3) cards. The board's come
+                    in light and dark (-board-dark.*), as the site does.
 
 For each video it writes .mp4 (H.264) and .webm (VP9), a -poster.jpg of the
 first frame (shown until it plays) and a .jpg still of the finished state.
 
 Needs ffmpeg, numpy and Pillow. Run from the repository root:
 
-  python3 scripts/make-work-art.py                 # everything
-  python3 scripts/make-work-art.py ravelin         # one piece
-  python3 scripts/make-work-art.py --preview DIR   # stills only, into DIR
+  python3 scripts/make-work-art.py                  # everything
+  python3 scripts/make-work-art.py ravelin          # one piece
+  python3 scripts/make-work-art.py --format board   # the board's 4:3 art only
+  python3 scripts/make-work-art.py --format board --theme dark   # its dark art
+  python3 scripts/make-work-art.py --preview DIR    # stills only, into DIR
 
 Scene's screens come from the full-size screenshots on ourscene.uk
 (screenshots/home.png, profile.png and add-gig.png, 1660x3372 device
@@ -26,6 +32,7 @@ renders). Download them into a folder and pass it with --scene-src DIR.
 """
 
 import argparse
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -38,8 +45,10 @@ WORK = ROOT / "public/images/work"
 SRC = 1080  # the cover videos are 1080 square
 
 # The card background. Keep in step with CARD_BG in components/work/card-face.tsx
+# and the card faces in components/work/board/board-card-face.tsx
 BG = (245, 245, 245)
-W, H = 1080, 1350  # 4:5 card
+# The board's cards in the dark: a step up from the board under them (#111)
+BG_DARK = (26, 26, 26)
 
 # Macro's screen inside its cover video: inside the bezel, down to the bottom
 # of the frame (the phone runs off it). Even sizes, for H.264.
@@ -77,10 +86,40 @@ PANELS = {
         dict(box=(56, 478, 482, 832), track=(90, 545, 330, 575)),
     ],
 }
-PANEL_WIDTH = 0.88 * W  # the panels' outer width on the card
-PANEL_PAD = 22  # white inside each panel, around the lifted UI
-PANEL_GAP = 36
-PANEL_RADIUS = 26
+
+# The shapes the panel art is made in. Sizes are in pixels of the art.
+#   size     the card
+#   width    the panels' outer width, as a share of the card's
+#   pad      white inside each panel, around the lifted UI
+#   gap      between the panels
+#   radius   the panels' corners
+#   border   their hairline edge
+#   shadow   (drop, blur, strength) of the soft shadow under them
+#   top      where the first panel starts, as a share of the card's height;
+#            None centres the stack. With a top, a stack taller than the card
+#            runs off its bottom, as Macro's screen does.
+FORMATS = {
+    # The lab's portrait cards: the stack centred on a 4:5 card
+    "card": dict(size=(1080, 1350), width=0.88, pad=22, gap=36, radius=26, border=1, shadow=(10, 22, 0.10), top=None),
+    # The homepage board's landscape cards: 4:3, made at twice the size the
+    # board opens a card to (about 720px across), so they're sharp there on
+    # a retina screen. The stack hangs from near the top, with plenty of grey
+    # either side, and runs off the bottom.
+    "board": dict(size=(1440, 1080), width=0.7, pad=30, gap=44, radius=30, border=2, shadow=(14, 30, 0.09), top=0.1),
+}
+
+# The board's cards come in the site's light and dark. The panels are the
+# apps' own light UI in both; what changes is the card they sit on, and how
+# their hairline edge and shadow show against it. (The lab's cards are light
+# only.)
+#   suffix   added to the file names
+#   bg       the card
+#   edge     the panels' hairline
+#   shadow   how dark their shadow is, if not the format's (its shape is)
+THEMES = {
+    "light": dict(suffix="", bg=BG, edge=(226, 226, 226), shadow=None),
+    "dark": dict(suffix="-dark", bg=BG_DARK, edge=(214, 214, 214), shadow=0.5),
+}
 
 
 def duration(path):
@@ -111,8 +150,11 @@ def read_frames(path, size, at=None):
     proc.wait()
 
 
-def encoder(path, size, fps=30):
+def encoder(path, size, fps=30, keyframe_at=None):
     w, h = size
+    # A keyframe where the site starts the video from, so starting there (and
+    # going back there) needs only that one frame decoded
+    keys = ["-force_key_frames", str(keyframe_at)] if keyframe_at else []
     args = {
         ".mp4": ["-c:v", "libx264", "-preset", "slow", "-crf", "22", "-pix_fmt", "yuv420p",
                  "-profile:v", "high", "-movflags", "+faststart", "-an"],
@@ -121,14 +163,14 @@ def encoder(path, size, fps=30):
     }[path.suffix]
     return subprocess.Popen(
         ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
-         "-s", f"{w}x{h}", "-r", str(fps), "-i", "-", *args, str(path)],
+         "-s", f"{w}x{h}", "-r", str(fps), "-i", "-", *keys, *args, str(path)],
         stdin=subprocess.PIPE,
     )
 
 
-def write_video(stem, frames, size):
+def write_video(stem, frames, size, keyframe_at=None):
     """Encodes frames to <stem>.mp4 and .webm, and saves the first as the poster."""
-    encoders = [encoder(WORK / f"{stem}.mp4", size), encoder(WORK / f"{stem}.webm", size)]
+    encoders = [encoder(WORK / f"{stem}.{ext}", size, keyframe_at=keyframe_at) for ext in ("mp4", "webm")]
     first = True
     for frame in frames:
         if first:
@@ -206,25 +248,31 @@ def rounded_alpha(w, h, r, ss=4):
 
 
 class PanelCard:
-    """Lays the panels out once; then each video frame only fills them in."""
+    """Lays the panels out once, in one of the FORMATS; then each video frame
+    only fills them in."""
 
-    def __init__(self, slug):
+    def __init__(self, slug, fmt, theme=THEMES["light"]):
+        self.fmt = fmt
+        self.theme = theme
+        self.size = W, H = fmt["size"]
+        width = fmt["width"] * W
+        pad = fmt["pad"]
         self.panels = []
-        inner_w = PANEL_WIDTH - 2 * PANEL_PAD
+        inner_w = width - 2 * pad
         heights = []
         for spec in PANELS[slug]:
             x0, y0, x1, y1 = spec["box"]
             scale = inner_w / (x1 - x0)
             size = (round(inner_w), round((y1 - y0) * scale))
-            heights.append(size[1] + 2 * PANEL_PAD)
+            heights.append(size[1] + 2 * pad)
             self.panels.append(dict(spec, size=size))
-        total = sum(heights) + PANEL_GAP * (len(heights) - 1)
-        x = round((W - PANEL_WIDTH) / 2)
-        y = round((H - total) / 2)
+        total = sum(heights) + fmt["gap"] * (len(heights) - 1)
+        x = round((W - width) / 2)
+        y = round((H - total) / 2) if fmt["top"] is None else round(fmt["top"] * H)
         for panel, h in zip(self.panels, heights):
-            panel["outer"] = (x, y, round(PANEL_WIDTH), h)
-            panel["inner"] = (x + PANEL_PAD, y + PANEL_PAD)
-            y += h + PANEL_GAP
+            panel["outer"] = (x, y, round(width), h)
+            panel["inner"] = (x + pad, y + pad)
+            y += h + fmt["gap"]
         self.base = self._base()
         ref = next(read_frames(WORK / f"{slug}-cover.mp4", (SRC, SRC), REF_AT))
         for p in self.panels:
@@ -241,20 +289,30 @@ class PanelCard:
         return int(np.argmin(errs)) - reach
 
     def _base(self):
-        """The background, the panels' shadows, fills and hairline borders."""
-        card = Image.new("RGB", (W, H), BG)
-        shadow = Image.new("L", (W, H), 0)
+        """The background, the panels' shadows, fills and hairline borders.
+        Anything past the card's edges (a panel running off the bottom) is
+        simply cut off."""
+        size = self.size
+        radius, border = self.fmt["radius"], self.fmt["border"]
+        drop, blur, strength = self.fmt["shadow"]
+        strength = self.theme["shadow"] or strength
+        card = Image.new("RGB", size, self.theme["bg"])
+        shadow = Image.new("L", size, 0)
         for p in self.panels:
             x, y, w, h = p["outer"]
-            shadow.paste(rounded_alpha(w, h, PANEL_RADIUS), (x, y + 10))
-        shadow = shadow.filter(ImageFilter.GaussianBlur(22))
-        dark = Image.new("RGB", (W, H), (0, 0, 0))
-        card = Image.composite(dark, card, shadow.point(lambda v: v * 0.10))
+            shadow.paste(rounded_alpha(w, h, radius), (x, y + drop))
+        shadow = shadow.filter(ImageFilter.GaussianBlur(blur))
+        dark = Image.new("RGB", size, (0, 0, 0))
+        card = Image.composite(dark, card, shadow.point(lambda v: v * strength))
         for p in self.panels:
             x, y, w, h = p["outer"]
             # A hairline border, then the white panel inside it
-            card.paste((226, 226, 226), (x, y), rounded_alpha(w, h, PANEL_RADIUS))
-            card.paste((255, 255, 255), (x + 1, y + 1), rounded_alpha(w - 2, h - 2, PANEL_RADIUS - 1))
+            card.paste(self.theme["edge"], (x, y), rounded_alpha(w, h, radius))
+            card.paste(
+                (255, 255, 255),
+                (x + border, y + border),
+                rounded_alpha(w - 2 * border, h - 2 * border, radius - border),
+            )
         return np.asarray(card).copy()
 
     def _unshadow_profile(self, frame, panel):
@@ -282,32 +340,68 @@ class PanelCard:
             ui = Image.fromarray(ui.clip(0, 255).astype(np.uint8)).resize(p["size"], Image.LANCZOS)
             ix, iy = p["inner"]
             w, h = p["size"]
-            card[iy : iy + h, ix : ix + w] = np.asarray(ui)
+            # Only the rows that are on the card
+            rows = min(h, self.size[1] - iy)
+            if rows > 0:
+                card[iy : iy + rows, ix : ix + w] = np.asarray(ui)[:rows]
         return card
 
 
-def panels(slug, preview=None):
+# Where in the source the stills are taken: far enough in that the graphs
+# have drawn. They then stay as they are until just before the video loops,
+# so a card's video can start from any moment in that stretch and show the
+# picture its still does. The site's front matter (cardStillAt, boardStillAt)
+# says which.
+STILL_AT = 0.6
+
+
+def board_still_at(slug):
+    """Where the homepage board plays a card's video from, and goes back to
+    when it stops: boardStillAt in the piece's front matter."""
+    text = (ROOT / "content/work" / f"{slug}.md").read_text()
+    m = re.search(r"^boardStillAt:\s*([\d.]+)", text, re.M)
+    return float(m.group(1)) if m else None
+
+
+def panels(slug, fmt_name, preview=None, theme_name="light"):
     src = WORK / f"{slug}-cover.mp4"
-    card = PanelCard(slug)
-    end = next(read_frames(src, (SRC, SRC), duration(src) * 0.6))  # graphs drawn
-    still = card.frame(end)
+    theme = THEMES[theme_name]
+    card = PanelCard(slug, FORMATS[fmt_name], theme)
+    stem = f"{slug}-{fmt_name}{theme['suffix']}"
+    at = duration(src) * STILL_AT
+    still = card.frame(next(read_frames(src, (SRC, SRC), at)))
     if preview:
-        Image.fromarray(still).save(preview / f"{slug}-card.png")
+        Image.fromarray(still).save(preview / f"{stem}.png")
         return
-    save_jpg(still, WORK / f"{slug}-card.jpg")
-    write_video(f"{slug}-card", (card.frame(f) for f in read_frames(src, (SRC, SRC))), (W, H))
+    save_jpg(still, WORK / f"{stem}.jpg")
+    keyframe_at = board_still_at(slug) if fmt_name == "board" else None
+    write_video(stem, (card.frame(f) for f in read_frames(src, (SRC, SRC))), card.size, keyframe_at)
+    print(f"  {stem}: still at {at:.1f}s" + (f", a keyframe at {keyframe_at}s" if keyframe_at else ""))
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--preview", metavar="DIR", help="write stills only, into DIR")
     parser.add_argument("--scene-src", metavar="DIR", help="folder with Scene's screenshots")
+    parser.add_argument(
+        "--format",
+        choices=[*FORMATS, "all"],
+        default="all",
+        help="which shape of panel art to make (Macro's and Scene's screens are the same for both)",
+    )
+    parser.add_argument(
+        "--theme",
+        choices=[*THEMES, "all"],
+        default="all",
+        help="which of the board art's themes to make (the lab's cards are light only)",
+    )
     parser.add_argument("pieces", nargs="*", default=["macro", "scene", "ravelin", "getground"])
     args = parser.parse_args()
     preview = None
     if args.preview:
         preview = Path(args.preview)
         preview.mkdir(parents=True, exist_ok=True)
+    formats = list(FORMATS) if args.format == "all" else [args.format]
     for piece in args.pieces:
         print(f"{piece}…", flush=True)
         if piece == "macro":
@@ -315,7 +409,10 @@ def main():
         elif piece == "scene":
             scene(args.scene_src, preview)
         else:
-            panels(piece, preview)
+            for fmt_name in formats:
+                themes = list(THEMES) if args.theme == "all" else [args.theme]
+                for theme_name in themes if fmt_name == "board" else ["light"]:
+                    panels(piece, fmt_name, preview, theme_name)
 
 
 if __name__ == "__main__":

@@ -8,4 +8,6 @@ price: Free
 link: https://willgreen.gumroad.com/l/voyager
 card: /voyager-icons.png
 cardLayout: icon
+appName: Voyager
+icon: /voyager-icons.png
 ---
