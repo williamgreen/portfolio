@@ -27,6 +27,9 @@ interface Hold {
   vx: number
   // Recent pointer positions, to tell how fast it was let go
   samples: { t: number; x: number; y: number }[]
+  // Where it lay when it was picked up, for a tap that only lifted it (see
+  // putBack)
+  from: Pose
 }
 
 interface Glide {
@@ -116,6 +119,9 @@ const RETURN = 14
 // How far past the board's edge a held card can be pulled, at most (px).
 // Pulled further, it hangs back, the way a rubber band does.
 const STRETCH = 28
+// A tapped card goes back to where it lay over this long (ms), while it
+// settles back down (see putBack)
+const PUT_BACK_MS = 180
 
 // Springs (stiffness, damping), all with no overshoot to speak of, bar the
 // turn's, which gives a little as it settles
@@ -236,6 +242,7 @@ export class BoardEngine {
       if (b.hold) {
         b.hold.gx *= kc
         b.hold.gy *= kc
+        b.hold.from = keepOn({ ...b.hold.from, x: b.hold.from.x * kx, y: b.hold.from.y * ky }, size)
       }
       if (b.glide) {
         b.glide.from = { ...b.glide.from, x: b.glide.from.x * kx, y: b.glide.from.y * ky }
@@ -248,12 +255,17 @@ export class BoardEngine {
   }
 
   // Puts every card straight at a pose, nothing moving (except a card in
-  // hand, which stays in hand)
+  // hand, which stays in hand: the pose is where it goes if it was only
+  // tapped)
   place(poses: Pose[]) {
     poses.forEach((p, i) => {
       const b = this.bodies[i]
-      if (!b || b.mode === "held") return
+      if (!b) return
       const at = keepOn(p, this.size)
+      if (b.mode === "held") {
+        if (b.hold) b.hold.from = at
+        return
+      }
       Object.assign(b, { x: at.x, y: at.y, r: at.r, turn: at.r, tilt: 0, vr: 0, vx: 0, vy: 0 })
       b.mode = "rest"
       b.glide = null
@@ -433,6 +445,7 @@ export class BoardEngine {
   grab(i: number, x: number, y: number, t: number) {
     const b = this.bodies[i]
     this.land(i)
+    const from = { x: b.x, y: b.y, r: b.r }
     // Risen under the mouse: it's held from there, rather than dropping back
     // the 2px first
     b.y -= RISE * b.rise
@@ -444,7 +457,7 @@ export class BoardEngine {
     b.vr = 0
     const s = 1 + LIFT_SCALE * b.h
     const [gx, gy] = rotate(x - b.x, y - b.y, -b.r)
-    b.hold = { gx: gx / s, gy: gy / s, px: x, py: y, lx: x, vx: 0, samples: [{ t, x, y }] }
+    b.hold = { gx: gx / s, gy: gy / s, px: x, py: y, lx: x, vx: 0, samples: [{ t, x, y }], from }
     b.mode = "held"
     b.glide = null
     b.vx = b.vy = 0
@@ -509,6 +522,32 @@ export class BoardEngine {
       this.cb.onRest?.(i)
       return
     }
+    this.kick()
+  }
+
+  // Lets go of a card that was only tapped: a finger rested on it long
+  // enough to lift it, then let go near where it landed. A finger rolls a
+  // little as it lifts, and a tap isn't a throw, so rather than carrying on
+  // at the speed of that roll, it goes back down just where it lay, at the
+  // turn it had. (It stays on top of the others, as anything picked up does.)
+  putBack(i: number) {
+    const b = this.bodies[i]
+    const g = b?.hold
+    if (!b || !g) return
+    b.hold = null
+    b.tilt = 0
+    b.vx = b.vy = b.vr = 0
+    b.hTo = 0
+    const to = keepOn(g.from, this.size)
+    if (this.reduced) {
+      Object.assign(b, { x: to.x, y: to.y, r: to.r, turn: to.r, h: 0, vh: 0 })
+      b.mode = "rest"
+      this.render(i)
+      this.cb.onRest?.(i)
+      return
+    }
+    b.glide = { from: { x: b.x, y: b.y, r: b.r }, to, at: performance.now(), dur: PUT_BACK_MS }
+    b.mode = "glide"
     this.kick()
   }
 

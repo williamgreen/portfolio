@@ -73,19 +73,37 @@ function lockPage(dialog: HTMLElement) {
   // kept as the page stops scrolling, so nothing behind shifts sideways.
   // Measured before anything changes: measured after, it would make the
   // browser restyle the whole page there and then.
-  const keepGutter = window.innerWidth > html.clientWidth
+  const bar = window.innerWidth - html.clientWidth
+  const keepGutter = bar > 0
+  // A browser that can't keep the gutter (Safari before 18.2) has the room
+  // kept by hand instead: the page is padded where the bar was, the open
+  // view stops short of it, and what's fixed to the window and centred in it
+  // (the navigation) is told how much room that is (--page-gutter), so
+  // neither the page, the card nor the navigation moves.
+  const byHand = keepGutter && !CSS.supports("scrollbar-gutter", "stable")
+  const padding = byHand ? parseFloat(getComputedStyle(body).paddingRight) || 0 : 0
   const behind = Array.from(body.children).filter(
     (el): el is HTMLElement => el instanceof HTMLElement && !el.contains(dialog) && !el.inert,
   )
   behind.forEach((el) => (el.inert = true))
   const prevGutter = html.style.getPropertyValue("scrollbar-gutter")
   const prevOverflow = body.style.overflow
-  if (keepGutter) html.style.setProperty("scrollbar-gutter", "stable")
+  const prevPadding = body.style.paddingRight
+  const prevRight = dialog.style.right
+  if (byHand) {
+    body.style.paddingRight = `${padding + bar}px`
+    dialog.style.right = `${bar}px`
+    html.style.setProperty("--page-gutter", `${bar}px`)
+  } else if (keepGutter) html.style.setProperty("scrollbar-gutter", "stable")
   body.style.overflow = "hidden"
   return () => {
     behind.forEach((el) => (el.inert = false))
     body.style.overflow = prevOverflow
-    if (keepGutter) html.style.setProperty("scrollbar-gutter", prevGutter)
+    if (byHand) {
+      body.style.paddingRight = prevPadding
+      dialog.style.right = prevRight
+      html.style.removeProperty("--page-gutter")
+    } else if (keepGutter) html.style.setProperty("scrollbar-gutter", prevGutter)
   }
 }
 
@@ -384,6 +402,10 @@ export default function BoardOpen({
       aria-labelledby={titleId}
       aria-describedby={descId}
       tabIndex={-1}
+      // No click spark (see ClickSpark): a click on the page round the card
+      // closes it, and a spark would size its full-screen canvas and draw it
+      // again on every frame of the card's way back down
+      data-no-spark
       // Nothing here zooms, and nothing moves under a finger (but see the
       // room below): a finger on it doesn't scroll the page behind
       className="fixed inset-0 z-[60] touch-none outline-none"
@@ -431,7 +453,7 @@ export default function BoardOpen({
             className={cn("relative shrink-0 will-change-transform [container-type:inline-size]", CARD_WIDTH)}
           >
             <div aria-hidden="true" className={cn("absolute inset-0", CARD_RADIUS, SHADOW)} />
-            <BoardCardFace item={item} playing={playing} width={720} priority />
+            <BoardCardFace item={item} playing={playing} fadeOnStop width={720} priority />
           </div>
 
           {/* What it is and where it leads: under the card, side by side
