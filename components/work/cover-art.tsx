@@ -7,13 +7,13 @@ import { cn } from "@/lib/utils"
 
 export type ArtItem = Omit<WorkItem, "body">
 
-// A piece of work's mockup: its devices on white, a faint dotted grid round
-// them, a hairline edge. Playing, its video fades in over the still (the
+// A piece of work's mockup: its devices on a soft grey, a hairline edge. Playing, its video fades in over the still (the
 // video's first frame, so nothing jumps) and plays from the start; stopped,
 // it fades back out and goes, so only what's playing decodes video.
 //
-// The grid sits over the picture, multiplied, through a mask of the white
-// round the devices: it shows on the white and never on the screens. The
+// Stills cut out on transparency show the grey behind them. Those on white
+// get it laid over the picture, multiplied, through a mask of the white round
+// the devices, so it tints the white and never the screens. The
 // devices don't move in the videos, so one mask serves every frame.
 export default function CoverArt({
   item,
@@ -55,7 +55,7 @@ export default function CoverArt({
     <div
       role="img"
       aria-label={[item.title, item.subtitle].filter(Boolean).join(". ")}
-      className={cn("relative aspect-square select-none overflow-hidden rounded-[10px] bg-white", className)}
+      className={cn("relative aspect-square select-none overflow-hidden rounded-[10px] cover-ground", className)}
     >
       {still && (
         <Image src={still} alt="" fill sizes={sizes} priority={priority} draggable={false} className="object-cover" />
@@ -83,7 +83,7 @@ export default function CoverArt({
       {item.coverMask && (
         <div
           aria-hidden="true"
-          className="dot-grid pointer-events-none absolute inset-0 mix-blend-multiply"
+          className="cover-ground pointer-events-none absolute inset-0 mix-blend-multiply"
           style={{
             maskImage: `url(${item.coverMask})`,
             WebkitMaskImage: `url(${item.coverMask})`,

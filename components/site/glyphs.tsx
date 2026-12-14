@@ -61,7 +61,18 @@ export function GetGroundGlyph({ className }: GlyphProps) {
   )
 }
 
+// Practice: two blocks, a step up, as in its mark
+export function PracticeGlyph({ className }: GlyphProps) {
+  return (
+    <Svg className={className}>
+      <rect x="4.5" y="11.5" width="8" height="8" rx="2.5" {...stroke} />
+      <rect x="11.5" y="4.5" width="8" height="8" rx="2.5" {...stroke} />
+    </Svg>
+  )
+}
+
 export const WORK_GLYPHS: Record<string, (p: GlyphProps) => React.JSX.Element> = {
+  practice: PracticeGlyph,
   macro: MacroGlyph,
   ravelin: RavelinGlyph,
   scene: SceneGlyph,
