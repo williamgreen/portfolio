@@ -4,7 +4,8 @@ import SiteFooter from "@/components/site/site-footer";
 import Section from "@/components/site/section";
 import { Row, Tile } from "@/components/site/row";
 import DownloadRow from "@/components/site/download-row";
-import CopyEmail, { EMAIL } from "@/components/site/copy-email";
+import CopyEmail, { EMAIL } from "@/components/site/copy-email"
+import CopyEmailRow from "@/components/site/copy-email-row";
 import WorkList from "@/components/home/work-list";
 import {
   CalendarGlyph,
@@ -75,7 +76,7 @@ export default async function HomePage() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <div className="mx-auto max-w-[1180px] px-6 pb-10 pt-12 sm:px-10 sm:pt-20 lg:px-20">
+      <div className="mx-auto max-w-[1040px] px-6 pb-10 pt-12 sm:px-10 sm:pt-20">
         <div className="max-w-[540px]">
           <SiteHeader />
 
@@ -109,23 +110,19 @@ export default async function HomePage() {
               <WorkList items={work} />
             </Section>
 
-            <Section label="Free icons" id="downloads" className="[--i:3]">
+            <Section label="Iconography" id="downloads" className="[--i:3]">
               {packs.map(({ body: _body, ...pack }) => (
                 <DownloadRow key={pack.slug} pack={pack} />
               ))}
             </Section>
 
             <Section label="Connect" id="connect" className="[--i:4]">
-              <Row
-                href={`mailto:${EMAIL}`}
-                title={EMAIL}
-                detail="Email"
+              <CopyEmailRow
                 tile={
                   <Tile>
                     <MailGlyph />
                   </Tile>
                 }
-                extra={<CopyEmail className="-my-1" />}
               />
               {ELSEWHERE.map(({ Glyph, ...link }) => (
                 <Row
