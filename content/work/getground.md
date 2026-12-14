@@ -37,4 +37,4 @@ boardDarkVideo:
 
 Sorry, I haven't gotten around to writing about my work here just yet…
 
-Feel free to reach out to me by email at williamanthonygreen@gmail.com if you'd like to know more about my experience here.
+Feel free to reach out to me by email at hello@will.tg if you'd like to know more about my experience here.
