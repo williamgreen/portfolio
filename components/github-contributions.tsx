@@ -59,7 +59,7 @@ export default function GithubContributions({ days, username, className }: Githu
   if (hovered !== null) lastHovered.current = hovered;
   const shownDay = lastHovered.current === null ? null : days[lastHovered.current];
   const open = hovered !== null;
-  const tipLeft = lastHovered.current === null ? 0 : lastHovered.current * 10 + 3.5;
+  const tipLeft = lastHovered.current === null ? 0 : lastHovered.current * 14 + 5;
 
   return (
     <a
@@ -128,7 +128,7 @@ export default function GithubContributions({ days, username, className }: Githu
           <div
             ref={barsRef}
             aria-hidden="true"
-            className="flex items-baseline gap-[2px] max-sm:w-full sm:gap-[3px] opacity-60 saturate-50 transition-[opacity,filter] duration-300 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-hover:saturate-100 group-focus-visible:opacity-100 group-focus-visible:saturate-100"
+            className="flex items-baseline gap-[2px] max-sm:w-full sm:gap-[4px] opacity-60 saturate-50 transition-[opacity,filter] duration-300 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-hover:saturate-100 group-focus-visible:opacity-100 group-focus-visible:saturate-100"
           >
             {days.map((day, i) => {
               const distance = hovered === null ? Infinity : Math.abs(i - hovered);
@@ -140,7 +140,7 @@ export default function GithubContributions({ days, username, className }: Githu
                     // On phones the bars share out the label's width between
                     // them; on desktop they're a fixed width, wide enough
                     // together for the longest caption beneath them
-                    "h-[0.727em] rounded-[2px] max-sm:min-w-0 max-sm:flex-1 sm:w-[7px]",
+                    "h-[0.727em] rounded-[2px] max-sm:min-w-0 max-sm:flex-1 sm:w-[10px]",
                     i < days.length - MOBILE_DAYS && "max-sm:hidden",
                     LEVEL_CLASSES[day.level],
                   )}
@@ -175,7 +175,7 @@ export default function GithubContributions({ days, username, className }: Githu
           </div>
           <div className="hidden h-5 items-baseline sm:flex">
             <span aria-hidden="true">&#8203;</span>
-            <span>Last {days.length} days</span>
+            <span>Last {days.length}d</span>
             {/* The total; pointed at, it becomes the way out to GitHub */}
             <span className="relative ml-auto pl-3">
               <span className="transition-opacity duration-150 [@media(hover:hover)]:group-hover:opacity-0">
