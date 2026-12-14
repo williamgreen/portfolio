@@ -2,7 +2,7 @@
 kind: icons
 deck: 5
 title: FotMob Icons
-subtitle: Alternative icons for the FotMob app.
+subtitle: For FotMob.
 company: FotMob Icons
 price: Free
 link: https://willgreen.gumroad.com/l/fotmob-icons
