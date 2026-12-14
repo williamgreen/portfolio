@@ -166,6 +166,7 @@
     from {
       opacity: 0;
       transform: translateY(6px);
+      filter: blur(4px);
     }
   }
   @media (prefers-reduced-motion: reduce) {
