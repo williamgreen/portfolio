@@ -16,9 +16,9 @@ const workHref = (item: ArtItem) =>
 // the list, level with its line
 const HOVER_QUERY = "(hover: hover) and (min-width: 1024px)"
 // The card's width, at most, and its gap from the list
-const CARD_MAX = 380
-const CARD_MIN = 260
-const GAP = 56
+const CARD_MAX = 300
+const CARD_MIN = 220
+const GAP = 48
 // Without a pointer, the projects show above the list, one at a time
 const TURN_MS = 4500
 
@@ -114,7 +114,7 @@ export default function WorkList({ items }: { items: ArtItem[] }) {
         >
           <div
             className={cn(
-              "origin-left rounded-[10px] shadow-[0_1px_2px_rgb(0_0_0/0.04),0_18px_40px_-18px_rgb(0_0_0/0.25)] transition-[opacity,transform] ease-out",
+              "origin-left rounded-[10px] shadow-[0_1px_2px_rgb(0_0_0/0.03),0_8px_20px_-12px_rgb(0_0_0/0.14)] transition-[opacity,transform] ease-out",
               hovered !== null ? "scale-100 opacity-100 duration-300" : "scale-[0.97] opacity-0 duration-200",
             )}
           >

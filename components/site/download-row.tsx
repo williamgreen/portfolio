@@ -9,7 +9,6 @@ export default function DownloadRow({ pack }: { pack: Omit<WorkItem, "body"> }) 
       href={pack.externalLink ?? "/downloads"}
       title={pack.title}
       detail={pack.subtitle.replace(/\.$/, "")}
-      hint="gumroad.com"
       tile={
         pack.icon ? (
           <Image
