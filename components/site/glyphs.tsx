@@ -124,30 +124,17 @@ export function GitHubGlyph({ className }: GlyphProps) {
   )
 }
 
-// Cosmos: a spark
+// Cosmos: its mark, six dots in a ring
 export function CosmosGlyph({ className }: GlyphProps) {
+  const dots = Array.from({ length: 6 }, (_, k) => {
+    const a = ((k * 60 - 90) * Math.PI) / 180
+    return [12 + 6.6 * Math.cos(a), 12 + 6.6 * Math.sin(a)]
+  })
   return (
     <Svg className={className}>
-      <path d="M12 3.5c.5 4.6 3.9 8 8.5 8.5-4.6.5-8 3.9-8.5 8.5-.5-4.6-3.9-8-8.5-8.5 4.6-.5 8-3.9 8.5-8.5Z" fill="currentColor" />
+      {dots.map(([x, y], k) => (
+        <circle key={k} cx={x.toFixed(2)} cy={y.toFixed(2)} r="2.15" fill="currentColor" />
+      ))}
     </Svg>
-  )
-}
-
-// A free icon pack, before it's anything in particular: the lines an app
-// icon is drawn to. The same for every pack.
-export function BlueprintIcon({ className }: GlyphProps) {
-  const line = { fill: "none", stroke: "currentColor", strokeWidth: 0.6 }
-  return (
-    <svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true" className={className}>
-      <path
-        d="M26.2 0.5c4 0 6 0 7.8.6a8 8 0 0 1 4.9 4.9c.6 1.8.6 3.8.6 7.8v12.4c0 4 0 6-.6 7.8a8 8 0 0 1-4.9 4.9c-1.8.6-3.8.6-7.8.6H13.8c-4 0-6 0-7.8-.6a8 8 0 0 1-4.9-4.9C.5 32.2.5 30.2.5 26.2V13.8c0-4 0-6 .6-7.8A8 8 0 0 1 6 1.1C7.8.5 9.8.5 13.8.5h12.4Z"
-        {...line}
-        strokeWidth={0.8}
-      />
-      <path d="M0.5 0.5 39.5 39.5M39.5 0.5 0.5 39.5M20 0.5v39M0.5 20h39" {...line} opacity="0.55" />
-      <circle cx="20" cy="20" r="7.2" {...line} />
-      <circle cx="20" cy="20" r="14.4" {...line} />
-      <rect x="7.4" y="7.4" width="25.2" height="25.2" rx="0.5" {...line} opacity="0.55" />
-    </svg>
   )
 }

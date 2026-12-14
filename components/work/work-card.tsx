@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
-import WorkArt, { type ArtItem } from "./work-art"
+import { ArrowRight } from "lucide-react"
+import CoverArt, { type ArtItem } from "./cover-art"
 import { usePrefersReducedMotion } from "@/lib/use-reduced-motion"
 
 // A case study in a list of them: its art, which plays while the pointer is
@@ -33,20 +34,19 @@ export default function WorkCard({ item, priority }: { item: ArtItem; priority?:
       onBlur={() => setHovered(false)}
       className="group block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4"
     >
-      <div className="[container-type:inline-size]">
-        <WorkArt
-          item={item}
-          playing={!reduced && (canHover ? hovered : onScreen)}
-          width={560}
-          priority={priority}
-        />
-      </div>
+      <CoverArt
+        item={item}
+        playing={!reduced && (canHover ? hovered : onScreen)}
+        sizes="(max-width: 640px) 90vw, 270px"
+        priority={priority}
+        className="transition-shadow duration-200 group-hover:shadow-[0_12px_30px_-16px_rgb(0_0_0/0.3)]"
+      />
       <div className="mt-3 flex items-baseline justify-between gap-3">
         <p className="min-w-0 truncate">
           <span className="font-medium text-foreground">{item.title}</span>
           <span className="pl-2 text-muted-foreground">{item.subtitle.replace(/\.$/, "")}</span>
         </p>
-        <span className="shrink-0 text-[13px] tabular-nums text-muted-foreground">{item.year}</span>
+        <ArrowRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0 self-center text-neutral-400 transition-[color,transform] duration-200 group-hover:translate-x-0.5 group-hover:text-foreground" />
       </div>
     </Link>
   )

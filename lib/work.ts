@@ -4,6 +4,11 @@ import matter from "gray-matter"
 
 const WORK_DIR = path.join(process.cwd(), "content/work")
 
+// The path, if there's a file there in public/
+function publicFile(src: string) {
+  return fs.existsSync(path.join(process.cwd(), "public", src)) ? src : undefined
+}
+
 export interface WorkCoverImage {
   src: string
   alt: string
@@ -35,6 +40,10 @@ export interface WorkItem {
   coverImage?: WorkCoverImage
   coverVideo?: string[]
   coverPoster?: string
+  // The cover video's first frame, and the mask of the white round its
+  // devices (by scripts/make-cover-masks.py), for the homepage's previews
+  coverStill?: string
+  coverMask?: string
   coverBleed?: boolean
   // The portrait card used by the lab's decks (see scripts/make-work-art.py)
   card?: WorkCardArt
@@ -180,6 +189,8 @@ function parseWorkFile(filename: string): WorkItem {
     coverImage: resolveCover(frontmatter.cover, frontmatter.coverAlt, frontmatter.title),
     coverVideo: frontmatter.coverVideo ? [frontmatter.coverVideo].flat() : undefined,
     coverPoster: frontmatter.coverPoster,
+    coverStill: publicFile(`/images/work/${slug}-cover-still.jpg`),
+    coverMask: publicFile(`/images/work/${slug}-cover-mask.png`),
     coverBleed: Boolean(frontmatter.coverBleed),
     card: frontmatter.card
       ? {
