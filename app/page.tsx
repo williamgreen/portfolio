@@ -95,8 +95,7 @@ export default async function HomePage() {
                 <a href={`mailto:${EMAIL}`} className="link">
                   {EMAIL}
                 </a>
-                <CopyEmail className="ml-0.5 -mt-0.5" /> or DM me on{" "}
-                <Out href="https://x.com/willtgr">x.com</Out>
+                <CopyEmail className="ml-0.5 -mt-0.5" />
               </p>
             </div>
 
