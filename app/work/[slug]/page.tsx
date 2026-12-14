@@ -1,4 +1,3 @@
-import Image from "next/image"
 import Link from "next/link"
 import { Metadata } from "next"
 import { notFound } from "next/navigation"
@@ -7,6 +6,7 @@ import PageTitle from "@/components/site/page-title"
 import Section from "@/components/site/section"
 import MarkdownContent from "@/components/markdown-content"
 import WorkCard from "@/components/work/work-card"
+import CoverOnScreen from "@/components/work/cover-on-screen"
 import { getCaseStudies, getWorkItem, getWorkItems } from "@/lib/work"
 
 export async function generateStaticParams() {
@@ -33,8 +33,6 @@ export default async function WorkItemPage({ params }: { params: Promise<{ slug:
       <PageTitle title={work.title}>
         <p>
           {work.subtitle.replace(/\.$/, "")}
-          <span className="px-1.5">·</span>
-          <span className="tabular-nums">{work.year}</span>
           {work.websiteLink && (
             <>
               <span className="px-1.5">·</span>
@@ -46,18 +44,9 @@ export default async function WorkItemPage({ params }: { params: Promise<{ slug:
         </p>
       </PageTitle>
 
-      {work.coverImage && (
-        <div className="reveal mt-10 overflow-hidden rounded-[18px] bg-neutral-100 [--i:2] dark:bg-neutral-900">
-          <Image
-            src={work.coverImage.src}
-            alt={work.coverImage.alt || work.title}
-            width={work.coverImage.width}
-            height={work.coverImage.height}
-            priority
-            className="h-auto w-full"
-          />
-        </div>
-      )}
+      <div className="reveal mt-10 [--i:2]">
+        <CoverOnScreen item={work} />
+      </div>
 
       <div className="reveal mt-10 max-w-[560px] [--i:3]">
         {work.body ? (
@@ -69,7 +58,7 @@ export default async function WorkItemPage({ params }: { params: Promise<{ slug:
 
       {others.length > 0 && (
         <Section label="More case studies" className="mt-16">
-          <div className="grid grid-cols-1 gap-x-8 gap-y-10 px-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-x-6 gap-y-8 px-1.5 sm:grid-cols-2">
             {others.map(({ body: _body, ...item }) => (
               <WorkCard key={item.slug} item={item} />
             ))}

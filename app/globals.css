@@ -193,3 +193,10 @@
   87.5% { background-color: #c0fe13; }
 }
 
+
+/* The faint dotted grid behind the work's mockups */
+.dot-grid {
+  background-image: radial-gradient(circle, rgb(0 0 0 / 0.17) 1px, transparent 1.4px);
+  background-size: 14px 14px;
+  background-position: 7px 7px;
+}

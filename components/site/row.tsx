@@ -20,16 +20,24 @@ export function Tile({ children, className }: { children: React.ReactNode; class
   )
 }
 
-// One line in a list: a mark, a name, a few words, and an arrow that says
-// where it goes (up and out for another site, across for a page here). The
-// arrow waits for the pointer where there is one, and is always there on
-// touch screens.
+// Where a link goes, in a word, for the end of its line: the site's name
+// for another site, "Case study" for a page here
+export function hintFor(href: string) {
+  if (href.startsWith("mailto:")) return "Open mail"
+  if (!isExternal(href)) return "Case study"
+  return new URL(href).hostname.replace(/^www\./, "")
+}
+
+// One line in a list: a mark, a name, a few words, and at the end where it
+// goes, always showing: the site it opens with an arrow up and out, or a page
+// here with an arrow across
 export function Row({
   href,
   title,
   detail,
   tile,
-  trailing,
+  hint,
+  extra,
   className,
   ...props
 }: {
@@ -37,7 +45,10 @@ export function Row({
   title: React.ReactNode
   detail?: React.ReactNode
   tile?: React.ReactNode
-  trailing?: React.ReactNode
+  // Defaults to hintFor(href)
+  hint?: string
+  // Before the hint, e.g. a copy button
+  extra?: React.ReactNode
   className?: string
 } & Omit<React.ComponentProps<typeof Link>, "href" | "title">) {
   const out = isExternal(href)
@@ -47,8 +58,8 @@ export function Row({
       href={href}
       {...(out && !href.startsWith("mailto:") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
       className={cn(
-        "group flex items-center gap-3.5 rounded-[14px] p-1.5 pr-3 transition-[background-color,transform] duration-150",
-        "hover:bg-neutral-100 focus-visible:bg-neutral-100 focus-visible:outline-none active:scale-[0.985] dark:hover:bg-neutral-900 dark:focus-visible:bg-neutral-900",
+        "group flex items-center gap-3.5 rounded-[12px] p-1.5 pr-3 transition-[background-color,transform] duration-150",
+        "hover:bg-neutral-100/80 focus-visible:bg-neutral-100 focus-visible:outline-none active:scale-[0.985] dark:hover:bg-neutral-900 dark:focus-visible:bg-neutral-900",
         className,
       )}
       {...props}
@@ -58,17 +69,19 @@ export function Row({
         <span className="block truncate font-medium leading-5 text-foreground">{title}</span>
         {detail && <span className="block truncate leading-5 text-muted-foreground">{detail}</span>}
       </span>
-      {trailing}
-      <Arrow
-        aria-hidden="true"
-        className={cn(
-          "h-3.5 w-3.5 shrink-0 text-neutral-400 transition-[opacity,transform] duration-200 ease-out",
-          "[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-visible:opacity-100",
-          out
-            ? "motion-safe:[@media(hover:hover)]:-translate-x-0.5 motion-safe:[@media(hover:hover)]:translate-y-0.5 group-hover:translate-x-0 group-hover:translate-y-0"
-            : "motion-safe:[@media(hover:hover)]:-translate-x-1 group-hover:translate-x-0",
-        )}
-      />
+      {extra}
+      <span className="flex shrink-0 items-center gap-1 text-[13px] text-neutral-400 transition-colors duration-150 group-hover:text-foreground group-focus-visible:text-foreground">
+        <span className="max-sm:hidden">{hint ?? hintFor(href)}</span>
+        <Arrow
+          aria-hidden="true"
+          className={cn(
+            "h-3.5 w-3.5 transition-transform duration-200 ease-out",
+            out
+              ? "motion-safe:group-hover:-translate-y-px motion-safe:group-hover:translate-x-px"
+              : "motion-safe:group-hover:translate-x-0.5",
+          )}
+        />
+      </span>
     </Link>
   )
 }
