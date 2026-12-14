@@ -10,7 +10,6 @@ import WorkList from "@/components/home/work-list";
 import {
   CosmosGlyph,
   GitHubGlyph,
-  InstagramGlyph,
   LinkedInGlyph,
   MailGlyph,
   XGlyph,
@@ -29,12 +28,6 @@ const ELSEWHERE = [
     detail: "GitHub",
     href: "https://github.com/williamgreen",
     Glyph: GitHubGlyph,
-  },
-  {
-    title: "@willtg",
-    detail: "Instagram",
-    href: "https://instagram.com/willtg",
-    Glyph: InstagramGlyph,
   },
   {
     title: "willgreen",
