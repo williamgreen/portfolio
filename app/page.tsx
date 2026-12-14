@@ -83,22 +83,21 @@ export default async function HomePage() {
           <main>
             <div className="reveal mt-10 space-y-4 text-pretty text-muted-foreground [--i:1]">
               <p>
-                Based in Bristol, UK. Currently designing at{" "}
-                <Out href="https://www.ravelin.com/">Ravelin</Out>, where we
-                make software that helps companies detect and prevent fraud.
+                I&apos;m a designer based in Bristol, UK. I currently work at{" "}
+                <Out href="https://www.ravelin.com/">Ravelin</Out>, helping
+                companies detect and prevent fraud.
               </p>
               <p>
                 On the side I&apos;m building{" "}
-                <Out href="https://usemacro.app">Macro</Out>, a simple calorie
-                tracker, and <Out href="https://ourscene.uk">Scene</Out>, a home
-                for the gigs you&apos;ve been to. I also work part-time as a{" "}
+                <Out href="https://ourpractice.co/">Practice</Out>, a CRM for
+                coaches, inspired by my part-time work as a{" "}
                 <Out href="https://instagram.com/willgmoves">
                   personal trainer
                 </Out>
                 .
               </p>
               <p>
-                Occasionally available for freelance work. Say hello at{" "}
+                I&apos;m occasionally available for freelance work. Say hello at{" "}
                 <a href={`mailto:${EMAIL}`} className="link">
                   {EMAIL}
                 </a>
