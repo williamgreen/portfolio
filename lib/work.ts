@@ -40,10 +40,10 @@ export interface WorkItem {
   coverImage?: WorkCoverImage
   coverVideo?: string[]
   coverPoster?: string
-  // The cover video's first frame, and the mask of the white round its
-  // devices (by scripts/make-cover-masks.py), for the homepage's previews
-  coverStill?: string
-  coverMask?: string
+  // The preview: the work in a light browser window or phone on a soft grey,
+  // all drawn alike (by scripts/make-previews.py), and its video if it moves
+  preview?: string
+  previewVideo?: string[]
   coverBleed?: boolean
   // The portrait card used by the lab's decks (see scripts/make-work-art.py)
   card?: WorkCardArt
@@ -189,8 +189,10 @@ function parseWorkFile(filename: string): WorkItem {
     coverImage: resolveCover(frontmatter.cover, frontmatter.coverAlt, frontmatter.title),
     coverVideo: frontmatter.coverVideo ? [frontmatter.coverVideo].flat() : undefined,
     coverPoster: frontmatter.coverPoster,
-    coverStill: publicFile(`/images/work/${slug}-cover-still.jpg`),
-    coverMask: publicFile(`/images/work/${slug}-cover-mask.png`),
+    preview: publicFile(`/images/work/${slug}-preview.jpg`),
+    previewVideo: publicFile(`/images/work/${slug}-preview.mp4`)
+      ? [`/images/work/${slug}-preview.mp4`, `/images/work/${slug}-preview.webm`]
+      : undefined,
     coverBleed: Boolean(frontmatter.coverBleed),
     card: frontmatter.card
       ? {

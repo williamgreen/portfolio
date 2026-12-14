@@ -7,14 +7,10 @@ import { cn } from "@/lib/utils"
 
 export type ArtItem = Omit<WorkItem, "body">
 
-// A piece of work's mockup: its devices on a soft grey, a hairline edge. Playing, its video fades in over the still (the
-// video's first frame, so nothing jumps) and plays from the start; stopped,
-// it fades back out and goes, so only what's playing decodes video.
-//
-// Stills cut out on transparency show the grey behind them. Those on white
-// get it laid over the picture, multiplied, through a mask of the white round
-// the devices, so it tints the white and never the screens. The
-// devices don't move in the videos, so one mask serves every frame.
+// A piece of work's preview: its browser window or phone on a soft grey, a
+// hairline edge. Playing, its video fades in over the still (the video's
+// first frame, so nothing jumps) and plays from the start; stopped, it fades
+// back out and goes, so only what's playing decodes video.
 export default function CoverArt({
   item,
   playing,
@@ -28,8 +24,9 @@ export default function CoverArt({
   priority?: boolean
   className?: string
 }) {
-  const still = item.coverStill ?? item.coverImage?.src
-  const video = item.coverVideo
+  // The preview, and its video if it has one; else the cover
+  const still = item.preview ?? item.coverImage?.src
+  const video = item.preview ? item.previewVideo : item.coverVideo
   const ref = useRef<HTMLVideoElement>(null)
   const [mounted, setMounted] = useState(false)
   const [shown, setShown] = useState(false)
@@ -79,18 +76,6 @@ export default function CoverArt({
             <source key={src} src={src} type={src.endsWith(".webm") ? "video/webm" : "video/mp4"} />
           ))}
         </video>
-      )}
-      {item.coverMask && (
-        <div
-          aria-hidden="true"
-          className="cover-ground pointer-events-none absolute inset-0 mix-blend-multiply"
-          style={{
-            maskImage: `url(${item.coverMask})`,
-            WebkitMaskImage: `url(${item.coverMask})`,
-            maskSize: "100% 100%",
-            WebkitMaskSize: "100% 100%",
-          }}
-        />
       )}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[10px] shadow-[inset_0_0_0_1px_rgb(0_0_0/0.07)]" />
     </div>
