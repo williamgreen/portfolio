@@ -3,6 +3,7 @@ import Script from "next/script";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Analytics } from "@vercel/analytics/react";
+import ClickSpark from "@/components/click-spark";
 
 export const metadata: Metadata = {
   title: {
@@ -62,6 +63,7 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           {children}
+          <ClickSpark />
         </ThemeProvider>
         <Analytics />
       </body>
