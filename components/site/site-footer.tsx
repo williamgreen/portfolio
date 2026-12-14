@@ -1,11 +1,12 @@
 import Link from "next/link"
 
-// The green dot: the avatar I use elsewhere, and the favicon
+// The green dot: the avatar I use elsewhere, and the favicon. Pointed at,
+// it flashes through other colours as bright as its green (see .dot-flash).
 export function Dot({ className = "" }: { className?: string }) {
   return (
     <span
       aria-hidden="true"
-      className={`inline-block shrink-0 rounded-full bg-[#C0FE13] shadow-[inset_0_0_0_1px_rgb(0_0_0/0.06)] ${className}`}
+      className={`dot-flash inline-block shrink-0 rounded-full bg-[#C0FE13] shadow-[inset_0_0_0_1px_rgb(0_0_0/0.06)] ${className}`}
     />
   )
 }
