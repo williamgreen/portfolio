@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, Github } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ContributionDay } from "@/lib/github";
 
@@ -164,32 +164,28 @@ export default function GithubContributions({ days, username, className }: Githu
         {/* Same style and line box as "Designer" (14px on 20px), so the two
             share a baseline. Hovering a bar shows that day in a tooltip above
             it. */}
-        <div className="relative text-sm leading-5 text-muted-foreground whitespace-nowrap sm:w-0 sm:min-w-full">
+        <div className="relative text-sm leading-5 text-muted-foreground whitespace-nowrap">
           {/* Phones: no hover, so just make it clear a tap opens GitHub */}
           <div className="flex h-5 items-baseline sm:hidden">
             <span aria-hidden="true">&#8203;</span>
-            <span className="flex items-baseline gap-1">
-              <Github className="h-3.5 w-3.5 shrink-0 self-center" aria-hidden="true" />
+            <span className="flex items-baseline gap-0.5">
               GitHub
-              <ArrowUpRight className="-ml-0.5 h-3.5 w-3.5 shrink-0 self-center" aria-hidden="true" />
+              <ArrowUpRight className="h-3.5 w-3.5 shrink-0 self-center" aria-hidden="true" />
             </span>
           </div>
           <div className="hidden h-5 items-baseline sm:flex">
             <span aria-hidden="true">&#8203;</span>
-            <span className="flex items-baseline gap-1">
-              <Github className="h-3.5 w-3.5 shrink-0 self-center" aria-hidden="true" />
-              {plural(total)}
-            </span>
-            {/* How many days; pointed at, an arrow out to GitHub */}
-            <span className="relative ml-auto pl-2">
+            {/* How long; pointed at, it becomes a way out to GitHub */}
+            <span className="relative">
               <span className="transition-opacity duration-150 [@media(hover:hover)]:group-hover:opacity-0">
-                {days.length}d
+                Last {days.length} days
               </span>
-              <ArrowUpRight
-                aria-hidden="true"
-                className="absolute right-0 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-foreground opacity-0 transition-opacity duration-150 [@media(hover:hover)]:group-hover:opacity-100"
-              />
+              <span className="absolute inset-y-0 left-0 flex items-center gap-0.5 text-foreground opacity-0 transition-opacity duration-150 [@media(hover:hover)]:group-hover:opacity-100">
+                GitHub
+                <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+              </span>
             </span>
+            <span className="ml-auto pl-3">{plural(total)}</span>
           </div>
         </div>
       </div>
