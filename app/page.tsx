@@ -62,7 +62,7 @@ export default async function HomePage() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <div className="mx-auto max-w-[1040px] px-6 pb-10 pt-12 sm:px-10 sm:pt-20">
+      <div className="mx-auto max-w-[960px] px-6 pb-10 pt-12 sm:px-10 sm:pt-20">
         <div className="max-w-[540px]">
           <SiteHeader />
 

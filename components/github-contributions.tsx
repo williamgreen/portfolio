@@ -59,7 +59,7 @@ export default function GithubContributions({ days, username, className }: Githu
   if (hovered !== null) lastHovered.current = hovered;
   const shownDay = lastHovered.current === null ? null : days[lastHovered.current];
   const open = hovered !== null;
-  const tipLeft = lastHovered.current === null ? 0 : lastHovered.current * 13 + 4.5;
+  const tipLeft = lastHovered.current === null ? 0 : lastHovered.current * 10 + 3.5;
 
   return (
     <a
@@ -128,7 +128,7 @@ export default function GithubContributions({ days, username, className }: Githu
           <div
             ref={barsRef}
             aria-hidden="true"
-            className="flex items-baseline gap-[2px] max-sm:w-full sm:gap-[4px] opacity-60 saturate-50 transition-[opacity,filter] duration-300 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-hover:saturate-100 group-focus-visible:opacity-100 group-focus-visible:saturate-100"
+            className="flex items-baseline gap-[2px] max-sm:w-full sm:gap-[3px] opacity-60 saturate-50 transition-[opacity,filter] duration-300 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-hover:saturate-100 group-focus-visible:opacity-100 group-focus-visible:saturate-100"
           >
             {days.map((day, i) => {
               const distance = hovered === null ? Infinity : Math.abs(i - hovered);
@@ -140,7 +140,7 @@ export default function GithubContributions({ days, username, className }: Githu
                     // On phones the bars share out the label's width between
                     // them; on desktop they're a fixed width, wide enough
                     // together for the longest caption beneath them
-                    "h-[0.727em] rounded-[2px] max-sm:min-w-0 max-sm:flex-1 sm:w-[9px]",
+                    "h-[0.727em] rounded-[2px] max-sm:min-w-0 max-sm:flex-1 sm:w-[7px]",
                     i < days.length - MOBILE_DAYS && "max-sm:hidden",
                     LEVEL_CLASSES[day.level],
                   )}
@@ -164,7 +164,7 @@ export default function GithubContributions({ days, username, className }: Githu
         {/* Same style and line box as "Designer" (14px on 20px), so the two
             share a baseline. Hovering a bar shows that day in a tooltip above
             it. */}
-        <div className="relative text-sm leading-5 text-muted-foreground whitespace-nowrap">
+        <div className="relative text-sm leading-5 text-muted-foreground whitespace-nowrap sm:w-0 sm:min-w-full">
           {/* Phones: no hover, so just make it clear a tap opens GitHub */}
           <div className="flex h-5 items-baseline sm:hidden">
             <span aria-hidden="true">&#8203;</span>
@@ -175,17 +175,17 @@ export default function GithubContributions({ days, username, className }: Githu
           </div>
           <div className="hidden h-5 items-baseline sm:flex">
             <span aria-hidden="true">&#8203;</span>
-            {/* How long; pointed at, it becomes a way out to GitHub */}
-            <span className="relative">
+            <span>Last {days.length} days</span>
+            {/* The total; pointed at, it becomes the way out to GitHub */}
+            <span className="relative ml-auto pl-3">
               <span className="transition-opacity duration-150 [@media(hover:hover)]:group-hover:opacity-0">
-                Last {days.length} days
+                {plural(total)}
               </span>
-              <span className="absolute inset-y-0 left-0 flex items-center gap-0.5 text-foreground opacity-0 transition-opacity duration-150 [@media(hover:hover)]:group-hover:opacity-100">
+              <span className="absolute inset-y-0 right-0 flex items-center gap-0.5 text-foreground opacity-0 transition-opacity duration-150 [@media(hover:hover)]:group-hover:opacity-100">
                 GitHub
                 <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
               </span>
             </span>
-            <span className="ml-auto pl-3">{plural(total)}</span>
           </div>
         </div>
       </div>
