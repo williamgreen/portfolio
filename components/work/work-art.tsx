@@ -6,17 +6,14 @@ import { useTheme } from "next-themes"
 import { cn } from "@/lib/utils"
 import type { WorkItem } from "@/lib/work"
 
-export type BoardItem = Omit<WorkItem, "body">
+export type ArtItem = Omit<WorkItem, "body">
 
-// Every card's grey: a light one, the same as the lab's cards (CARD_BG in
-// ../card-face), and in the dark a dark one, a step up from the board. Art
-// made at 4:3 has it baked in, in both (BG and BG_DARK in
+// The grey every piece of work sits on: a light one, and in the dark a dark
+// one. Art made at 4:3 has it baked in, in both (BG and BG_DARK in
 // scripts/make-work-art.py).
 const FACE = "bg-[#F5F5F5] dark:bg-[#1A1A1A]"
 
-// A card's corners, as a share of its width, so they scale with it (12px on
-// the desktop board). Its shadows, which live on elements of their own
-// beside it, are rounded the same.
+// The corners, as a share of the width, so they scale with it
 export const CARD_RADIUS = "rounded-[5.2cqw]"
 
 // How the work sits on a card, in shares of the card's width (cqw), so it
@@ -45,9 +42,7 @@ const SCREEN_EDGE = cn(
 )
 
 // A video that has stopped fades back out to the still this fast, once it's
-// showing the still's picture again (see BoardVideo). The open card's, which
-// starts to fade on its way back down, has finished this long after the
-// card is down (see BoardOpen).
+// showing the still's picture again (see ArtVideo)
 export const HAND_BACK_MS = 150
 // If going back to the still's picture takes longer than this, it fades out
 // anyway
@@ -91,7 +86,7 @@ function useLinger(on: boolean, ms: number) {
 // (Faded on the fast part of the way down, it had the browser blend a big
 // video into those frames; taken off the page on the way, it has it lay out
 // and paint the card again.)
-function BoardVideo({
+function ArtVideo({
   sources,
   startAt = 0,
   rest,
@@ -117,7 +112,7 @@ function BoardVideo({
   // Set going and not playing yet. Only the first 'playing' after that says
   // it has started: a looping video fires another each time it comes back
   // round, and one after any stall, and passed on, those would time the
-  // board's turn again from there.
+  // preview's turn again from there.
   const starting = useRef(false)
   // All of it, without a rest of its own
   const [restFrom, restTo] = rest ?? [0, Infinity]
@@ -220,14 +215,14 @@ function BoardVideo({
   )
 }
 
-interface BoardCardFaceProps {
-  item: BoardItem
+interface WorkArtProps {
+  item: ArtItem
   // While true the card's content runs: its video plays, or its screens
   // lift one after another. Only one card should be playing at a time. Off,
   // it shows its still.
   playing: boolean
   // Stopped, its video holds the frame it had got to, for whatever's showing
-  // the card to fade out (see BoardVideo), as the open card's does
+  // the card to fade out (see ArtVideo), as the open card's does
   holdOnStop?: boolean
   // When its video starts playing (each time it's set going)
   onPlaying?: () => void
@@ -237,8 +232,9 @@ interface BoardCardFaceProps {
   className?: string
 }
 
-// A card on the board: 4:3, the same grey and treatment for every piece of
-// work, and nothing on it but the work. Its corners are 5.2% of its width, so
+// A piece of work, as the homepage's preview and the work pages show it:
+// 4:3, the same grey and treatment for every piece, and nothing on it but the
+// work. Its corners are 5.2% of its width, so
 // they scale with it. Sits in a container the card's width (the card's
 // wrapper), which the sizes here are shares of. To a screen reader it's one
 // picture, named for the work.
@@ -246,7 +242,7 @@ interface BoardCardFaceProps {
 // The face has no shadow of its own: an outset shadow on something whose
 // content changes (a video playing) has the browser repaint the whole card
 // every frame, so the shadows are on elements of their own beside it.
-function BoardCardFace({ item, playing, holdOnStop, onPlaying, width, priority, className }: BoardCardFaceProps) {
+function WorkArt({ item, playing, holdOnStop, onPlaying, width, priority, className }: WorkArtProps) {
   const { resolvedTheme } = useTheme()
   const art = item.board
   if (!art) return null
@@ -286,7 +282,7 @@ function BoardCardFace({ item, playing, holdOnStop, onPlaying, width, priority, 
             />
           )}
           {video && (
-            <BoardVideo
+            <ArtVideo
               sources={video}
               startAt={art.stillAt}
               rest={art.rest}
@@ -313,7 +309,7 @@ function BoardCardFace({ item, playing, holdOnStop, onPlaying, width, priority, 
             className="object-cover object-top"
           />
           {video && (
-            <BoardVideo
+            <ArtVideo
               sources={video}
               startAt={art.stillAt}
               rest={art.rest}
@@ -414,4 +410,4 @@ function ScreenRow({
 
 // Memoised: when one card starts or stops playing, only that card's face
 // needs to draw again
-export default memo(BoardCardFace)
+export default memo(WorkArt)

@@ -2,7 +2,7 @@
 kind: icons
 deck: 2
 title: Garmin Icons
-subtitle: Alternative icons for the Garmin Connect app.
+subtitle: For Garmin Connect.
 company: Garmin Icons
 price: Free
 link: https://willgreen.gumroad.com/l/garmin
