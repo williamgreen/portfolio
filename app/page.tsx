@@ -8,7 +8,6 @@ import CopyEmail, { EMAIL } from "@/components/site/copy-email"
 import CopyEmailRow from "@/components/site/copy-email-row";
 import WorkList from "@/components/home/work-list";
 import {
-  CalendarGlyph,
   CosmosGlyph,
   GitHubGlyph,
   InstagramGlyph,
@@ -26,22 +25,16 @@ const ELSEWHERE = [
     Glyph: XGlyph,
   },
   {
-    title: "@willtg",
-    detail: "Instagram",
-    href: "https://instagram.com/willtg",
-    Glyph: InstagramGlyph,
-  },
-  {
-    title: "William Green",
-    detail: "LinkedIn",
-    href: "https://www.linkedin.com/in/williamanthonygreen/",
-    Glyph: LinkedInGlyph,
-  },
-  {
     title: "williamgreen",
     detail: "GitHub",
     href: "https://github.com/williamgreen",
     Glyph: GitHubGlyph,
+  },
+  {
+    title: "@willtg",
+    detail: "Instagram",
+    href: "https://instagram.com/willtg",
+    Glyph: InstagramGlyph,
   },
   {
     title: "willgreen",
@@ -50,10 +43,10 @@ const ELSEWHERE = [
     Glyph: CosmosGlyph,
   },
   {
-    title: "15 minutes",
-    detail: "Book a call",
-    href: "https://calendly.com/willgreen/15min?back=1",
-    Glyph: CalendarGlyph,
+    title: "William Green",
+    detail: "LinkedIn",
+    href: "https://www.linkedin.com/in/williamanthonygreen/",
+    Glyph: LinkedInGlyph,
   },
 ];
 

@@ -2,7 +2,7 @@
 
 For each cover video: its first frame as a still (so playing starts from the
 same picture), and a mask of the plain white around the devices, where the
-preview's dotted grid shows through. The devices don't move in the videos, so
+preview's grey shows through. The devices don't move in the videos, so
 one mask serves every frame.
 
 Ravelin's and GetGround's cover PNGs are cut out already: their transparency
