@@ -196,6 +196,37 @@
 
 
 /* What the work's mockups sit on: a light grey with a fine dotted grid */
+/* The homepage reel: each project comes up from below as the last sinks
+   back, and the bar under it fills while it shows */
+.reel-in {
+  animation: reel-in 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.reel-out {
+  animation: reel-out 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.reel-fill {
+  animation: reel-fill linear both;
+}
+@keyframes reel-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes reel-out {
+  to {
+    transform: translateY(-10%) scale(0.94);
+    opacity: 0.4;
+  }
+}
+@keyframes reel-fill {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+
 .cover-ground {
   background-color: #f7f7f7;
 }

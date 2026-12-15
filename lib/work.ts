@@ -44,6 +44,11 @@ export interface WorkItem {
   // all drawn alike (by scripts/make-previews.py), and its video if it moves
   preview?: string
   previewVideo?: string[]
+  // The homepage reel's slide: 16:9, the bare page or a row of bare screens
+  // on the same grey (by scripts/make-reel.py), and its video if it moves,
+  // played while the reel is held on it
+  reel?: string
+  reelVideo?: string[]
   coverBleed?: boolean
   // The portrait card used by the lab's decks (see scripts/make-work-art.py)
   card?: WorkCardArt
@@ -192,6 +197,10 @@ function parseWorkFile(filename: string): WorkItem {
     preview: publicFile(`/images/work/${slug}-preview.jpg`),
     previewVideo: publicFile(`/images/work/${slug}-preview.mp4`)
       ? [`/images/work/${slug}-preview.mp4`, `/images/work/${slug}-preview.webm`]
+      : undefined,
+    reel: publicFile(`/images/work/${slug}-reel.jpg`),
+    reelVideo: publicFile(`/images/work/${slug}-reel.mp4`)
+      ? [`/images/work/${slug}-reel.mp4`, `/images/work/${slug}-reel.webm`]
       : undefined,
     coverBleed: Boolean(frontmatter.coverBleed),
     card: frontmatter.card
