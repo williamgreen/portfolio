@@ -7,7 +7,8 @@ export default function DownloadRow({ pack }: { pack: Omit<WorkItem, "body"> }) 
   return (
     <Row
       href={pack.externalLink ?? "/downloads"}
-      title={pack.title}
+      // The section's title already says they're icons
+      title={pack.appName ?? pack.title}
       detail={pack.subtitle.replace(/\.$/, "")}
       tile={
         pack.icon ? (
