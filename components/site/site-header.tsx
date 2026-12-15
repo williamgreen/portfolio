@@ -17,7 +17,7 @@ export default async function SiteHeader() {
           href="/"
           className="group -m-1 block w-fit rounded-md p-1 text-base font-medium leading-6 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          Will T<span className={DIM}>ony</span> G<span className={DIM}>reen</span>
+          Will T<span className={DIM}>.</span> G<span className={DIM}>reen</span>
         </Link>
         <p className="leading-5 text-muted-foreground">Designer</p>
       </div>
