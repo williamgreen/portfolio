@@ -27,3 +27,21 @@ export async function getRecentContributions(days: number): Promise<Contribution
     return null;
   }
 }
+
+export interface ContributionSummary {
+  // The most recent days, oldest first
+  days: ContributionDay[];
+  // Contributions since the start of this calendar year
+  thisYear: number;
+}
+
+/** The last `days` days, and this year's total, or null if unavailable. */
+export async function getContributionSummary(days: number): Promise<ContributionSummary | null> {
+  const all = await getRecentContributions(400);
+  if (!all) return null;
+  const year = all[all.length - 1].date.slice(0, 4);
+  return {
+    days: all.slice(-days),
+    thisYear: all.filter((d) => d.date.startsWith(year)).reduce((sum, d) => sum + d.count, 0),
+  };
+}

@@ -13,10 +13,7 @@ const LEVEL_CLASSES: Record<ContributionDay["level"], string> = {
   4: "bg-green-700 dark:bg-green-500",
 };
 
-const STAGGER_MS = 25;
-// Phones show fewer days, so the bars can match the width of the short
-// "GitHub" label beneath them without getting too thin
-const MOBILE_DAYS = 10;
+const STAGGER_MS = 18;
 
 function formatDay(date: string) {
   // Dates are calendar days, so read and print them in UTC to avoid shifting
@@ -28,29 +25,34 @@ function formatDay(date: string) {
   });
 }
 
-function plural(count: number) {
-  return `${count} contribution${count === 1 ? "" : "s"}`;
-}
+const plural = (count: number) => `${count.toLocaleString("en-GB")} contribution${count === 1 ? "" : "s"}`;
 
-interface GithubContributionsProps {
+// What I've pushed to GitHub lately, the width of the column it's in: a bar
+// for each day (pointed at, a bar shows its day above it), then the last few
+// weeks' total and this year's. The whole thing opens GitHub; pointed at,
+// the first total says so.
+export default function GithubContributions({
+  days,
+  thisYear,
+  username,
+  className,
+}: {
   days: ContributionDay[];
+  thisYear: number;
   username: string;
   className?: string;
-}
-
-export default function GithubContributions({ days, username, className }: GithubContributionsProps) {
+}) {
   const [hovered, setHovered] = useState<number | null>(null);
   const [shown, setShown] = useState(false);
   const [animate, setAnimate] = useState(true);
   const barsRef = useRef<HTMLDivElement>(null);
-
   const total = days.reduce((sum, day) => sum + day.count, 0);
 
   // Grow the bars in, one after another, once the page has mounted
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     setAnimate(!reduce);
-    const timer = setTimeout(() => setShown(true), reduce ? 0 : 250);
+    const timer = setTimeout(() => setShown(true), reduce ? 0 : 300);
     return () => clearTimeout(timer);
   }, []);
 
@@ -59,136 +61,95 @@ export default function GithubContributions({ days, username, className }: Githu
   if (hovered !== null) lastHovered.current = hovered;
   const shownDay = lastHovered.current === null ? null : days[lastHovered.current];
   const open = hovered !== null;
-  const tipLeft = lastHovered.current === null ? 0 : lastHovered.current * 14 + 5;
+  // Where the tip sits: over the middle of its bar, as a share of the row
+  const tipLeft = lastHovered.current === null ? 0 : ((lastHovered.current + 0.5) / days.length) * 100;
 
   return (
     <a
       href={`https://github.com/${username}`}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={`${plural(total)} on GitHub in the last ${days.length} days. Open GitHub profile.`}
+      aria-label={`${plural(total)} on GitHub in the last ${days.length} days, ${plural(thisYear)} this year. Open GitHub profile.`}
       onMouseLeave={() => setHovered(null)}
       className={cn(
-        // No card chrome at rest so it doesn't compete with the name; a soft
-        // background appears on hover to show it's clickable. The negative
-        // margins cancel the padding, so the content lines up with the text
-        // beside it while the hover background still has room to breathe.
-        "group relative -my-2 -mx-2.5 block shrink-0 rounded-lg px-2.5 py-2",
-        // Hover styles only where a pointer can hover, so they don't stick on
-        // after a tap on a phone; taps get a brief pressed state instead
-        "transition-colors duration-200 [@media(hover:hover)]:hover:bg-muted/70 active:bg-muted/70",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+        "group relative -mx-2.5 block rounded-[12px] px-2.5 py-2.5",
+        "transition-colors duration-200 [@media(hover:hover)]:hover:bg-neutral-100/80 active:bg-neutral-100/80 dark:[@media(hover:hover)]:hover:bg-neutral-900",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         className,
       )}
     >
-      {/* Desktop: sized by the bars alone (the caption takes no width of its
-          own), so the caption changing on hover never resizes the widget.
-          Phones: the other way round, so the bars stretch to exactly the width
-          of the "GitHub" label. */}
-      <div className="w-fit">
-        {/* Same line box as the name (16px on 24px): the bars stand on its
-            baseline and are as tall as Inter's capitals, so they line up with
-            the top and bottom of "Will Green" */}
+      <div
+        className="relative"
+        onPointerMove={(e) => {
+          // Mouse only: on a touchscreen a tap should go straight to GitHub
+          if (e.pointerType !== "mouse") return;
+          const rect = barsRef.current?.getBoundingClientRect();
+          if (!rect) return;
+          const i = Math.floor(((e.clientX - rect.left) / rect.width) * days.length);
+          setHovered(Math.min(Math.max(i, 0), days.length - 1));
+        }}
+      >
+        {/* The day pointed at, in a tip above its bar */}
         <div
-          className="flex h-6 items-baseline text-base font-medium leading-6"
-          onPointerMove={(e) => {
-            // Mouse only: on a touchscreen a tap should go straight to GitHub
-            if (e.pointerType !== "mouse") return;
-            // Work out the day from the pointer's position across the whole
-            // row, so the gaps between bars and the space above them count too
-            const bars = barsRef.current;
-            if (!bars) return;
-            const rect = bars.getBoundingClientRect();
-            const gap = parseFloat(getComputedStyle(bars).columnGap) || 0;
-            const slot = (rect.width + gap) / days.length;
-            const i = Math.floor((e.clientX - rect.left + gap / 2) / slot);
-            setHovered(Math.min(Math.max(i, 0), days.length - 1));
-          }}
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none absolute bottom-full z-10 mb-2 -translate-x-1/2 transition-opacity duration-150",
+            open ? "opacity-100" : "opacity-0",
+          )}
+          style={{ left: `${tipLeft}%`, transition: "left 120ms ease-out, opacity 150ms" }}
         >
-          <span aria-hidden="true">&#8203;</span>
-          <div className="relative ml-auto max-sm:w-0 max-sm:min-w-full">
-          {/* The day pointed at, in a tooltip above its bar */}
-          <div
-            aria-hidden="true"
-            className={cn(
-              "pointer-events-none absolute bottom-full mb-2.5 -translate-x-1/2 transition-opacity duration-150 max-sm:hidden",
-              open ? "opacity-100" : "opacity-0",
-            )}
-            style={{ left: tipLeft, transition: "left 120ms ease-out, opacity 150ms" }}
-          >
-            {shownDay && (
-              <div className="whitespace-nowrap rounded-lg bg-neutral-900 px-2.5 py-1.5 text-[13px] leading-[18px] text-white shadow-[0_4px_12px_-4px_rgb(0_0_0/0.3)] dark:bg-neutral-100 dark:text-neutral-900">
-                <div className="font-medium">{formatDay(shownDay.date)}</div>
-                <div className="text-neutral-400 dark:text-neutral-500">
-                  {shownDay.count === 0 ? "No contributions" : plural(shownDay.count)}
-                </div>
+          {shownDay && (
+            <div className="whitespace-nowrap rounded-lg bg-neutral-900 px-2.5 py-1.5 text-[13px] leading-[18px] text-white shadow-[0_4px_12px_-4px_rgb(0_0_0/0.3)] dark:bg-neutral-100 dark:text-neutral-900">
+              <div className="font-medium">{formatDay(shownDay.date)}</div>
+              <div className="text-neutral-400 dark:text-neutral-500">
+                {shownDay.count === 0 ? "No contributions" : plural(shownDay.count)}
               </div>
-            )}
-          </div>
-          <div
-            ref={barsRef}
-            aria-hidden="true"
-            className="flex items-baseline gap-[2px] max-sm:w-full sm:gap-[4px] opacity-60 saturate-50 transition-[opacity,filter] duration-300 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-hover:saturate-100 group-focus-visible:opacity-100 group-focus-visible:saturate-100"
-          >
-            {days.map((day, i) => {
-              const distance = hovered === null ? Infinity : Math.abs(i - hovered);
-              const scale = !shown ? 0 : distance === 0 ? 0.6 : distance === 1 ? 0.8 : 1;
-              return (
-                <div
-                  key={day.date}
-                  className={cn(
-                    // On phones the bars share out the label's width between
-                    // them; on desktop they're a fixed width, wide enough
-                    // together for the longest caption beneath them
-                    "h-[0.727em] rounded-[2px] max-sm:min-w-0 max-sm:flex-1 sm:w-[10px]",
-                    i < days.length - MOBILE_DAYS && "max-sm:hidden",
-                    LEVEL_CLASSES[day.level],
-                  )}
-                  style={{
-                    transform: `scaleY(${scale})`,
-                    transformOrigin: "bottom",
-                    opacity: shown ? 1 : 0,
-                    transition: animate
-                      ? `transform ${hovered === null && shown ? 400 : 150}ms cubic-bezier(0.34, 1.56, 0.64, 1) ${
-                          hovered === null ? i * STAGGER_MS : 0
-                        }ms, opacity 300ms ${i * STAGGER_MS}ms`
-                      : undefined,
-                  }}
-                />
-              );
-            })}
-          </div>
-          </div>
+            </div>
+          )}
         </div>
-
-        {/* Same style and line box as "Designer" (14px on 20px), so the two
-            share a baseline. Hovering a bar shows that day in a tooltip above
-            it. */}
-        <div className="relative text-sm leading-5 text-muted-foreground whitespace-nowrap sm:w-0 sm:min-w-full">
-          {/* Phones: no hover, so just make it clear a tap opens GitHub */}
-          <div className="flex h-5 items-baseline sm:hidden">
-            <span aria-hidden="true">&#8203;</span>
-            <span className="flex items-baseline gap-0.5">
-              GitHub
-              <ArrowUpRight className="h-3.5 w-3.5 shrink-0 self-center" aria-hidden="true" />
-            </span>
-          </div>
-          <div className="hidden h-5 items-baseline sm:flex">
-            <span aria-hidden="true">&#8203;</span>
-            <span>Last {days.length}d</span>
-            {/* The total; pointed at, it becomes the way out to GitHub */}
-            <span className="relative ml-auto pl-3">
-              <span className="transition-opacity duration-150 [@media(hover:hover)]:group-hover:opacity-0">
-                {plural(total)}
-              </span>
-              <span className="absolute inset-y-0 right-0 flex items-center gap-0.5 text-foreground opacity-0 transition-opacity duration-150 [@media(hover:hover)]:group-hover:opacity-100">
-                GitHub
-                <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-              </span>
-            </span>
-          </div>
+        <div ref={barsRef} aria-hidden="true" className="flex h-5 items-end gap-[3px]">
+          {days.map((day, i) => {
+            const distance = hovered === null ? Infinity : Math.abs(i - hovered);
+            const scale = !shown ? 0 : distance === 0 ? 0.6 : distance === 1 ? 0.8 : 1;
+            return (
+              <div
+                key={day.date}
+                className={cn("h-full min-w-0 flex-1 rounded-[2px]", LEVEL_CLASSES[day.level])}
+                style={{
+                  transform: `scaleY(${scale})`,
+                  transformOrigin: "bottom",
+                  opacity: shown ? 1 : 0,
+                  transition: animate
+                    ? `transform ${hovered === null && shown ? 400 : 150}ms cubic-bezier(0.34, 1.56, 0.64, 1) ${
+                        hovered === null ? i * STAGGER_MS : 0
+                      }ms, opacity 300ms ${i * STAGGER_MS}ms`
+                    : undefined,
+                }}
+              />
+            );
+          })}
         </div>
       </div>
+
+      <dl className="mt-2.5 text-sm leading-5 text-muted-foreground">
+        <div className="flex items-baseline justify-between gap-3 pb-2.5">
+          <dt>Last {days.length} days</dt>
+          {/* The total; pointed at, it becomes the way out to GitHub */}
+          <dd className="relative tabular-nums">
+            <span className="transition-opacity duration-150 [@media(hover:hover)]:group-hover:opacity-0">
+              {plural(total)}
+            </span>
+            <span className="absolute inset-y-0 right-0 flex items-center gap-0.5 whitespace-nowrap text-foreground opacity-0 transition-opacity duration-150 [@media(hover:hover)]:group-hover:opacity-100">
+              GitHub
+              <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+            </span>
+          </dd>
+        </div>
+        <div className="flex items-baseline justify-between gap-3 border-t border-dashed border-neutral-200 pt-2.5 dark:border-neutral-800">
+          <dt>This year</dt>
+          <dd className="tabular-nums">{plural(thisYear)}</dd>
+        </div>
+      </dl>
     </a>
   );
 }
