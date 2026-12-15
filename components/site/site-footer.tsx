@@ -50,7 +50,7 @@ export default async function SiteFooter() {
   return (
     <footer className="reveal mt-24 flex items-center justify-between gap-4 whitespace-nowrap text-[13px] text-muted-foreground">
       <div className="flex items-center gap-2.5">
-        <Dot className="h-4 w-4" />
+        <Dot className="h-3 w-3" />
         <span>
           <span className="max-[400px]:hidden">Will Green </span>© {new Date().getFullYear()}
           <span className="px-1.5">·</span>
