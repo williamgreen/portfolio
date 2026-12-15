@@ -19,7 +19,7 @@ export default async function SiteHeader() {
         >
           Will T<span className={DIM}>ony</span> G<span className={DIM}>reen</span>
         </Link>
-        <p className="leading-5 text-muted-foreground">Software Designer</p>
+        <p className="leading-5 text-muted-foreground">Designer</p>
       </div>
       {contributions && <GithubContributions days={contributions} username={GITHUB_USERNAME} />}
     </header>

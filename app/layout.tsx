@@ -8,7 +8,7 @@ import ClickSpark from "@/components/click-spark";
 export const metadata: Metadata = {
   title: {
     template: "Will Green · %s",
-    default: "Will Green · Software Designer",
+    default: "Will Green · Designer",
   },
   description:
     "Software designer based in Bristol, UK.",
