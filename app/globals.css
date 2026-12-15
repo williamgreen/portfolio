@@ -176,22 +176,22 @@
   }
 }
 
-/* The footer's dot, pointed at: a quick flash through bright colours, a
-   new one every 70ms, back to its green when the pointer leaves */
+/* The footer's mark, pointed at: a quick flash through bright colours, a
+   new one every 70ms, back to black when the pointer leaves */
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .dot-flash:hover {
     animation: dot-flash 560ms steps(1, end) infinite;
   }
 }
 @keyframes dot-flash {
-  0% { background-color: #00f0ff; }
-  12.5% { background-color: #ff2bd6; }
-  25% { background-color: #ffe600; }
-  37.5% { background-color: #ff5a1f; }
-  50% { background-color: #8b5cff; }
-  62.5% { background-color: #00ff85; }
-  75% { background-color: #ff3b6b; }
-  87.5% { background-color: #c0fe13; }
+  0% { color: #00d5ff; }
+  12.5% { color: #ff2bd6; }
+  25% { color: #ffd600; }
+  37.5% { color: #ff5a1f; }
+  50% { color: #8b5cff; }
+  62.5% { color: #00e07a; }
+  75% { color: #ff3b6b; }
+  87.5% { color: #2b6bff; }
 }
 
 
