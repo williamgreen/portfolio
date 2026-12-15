@@ -65,7 +65,8 @@ export default function Reel({ items, className }: { items: ArtItem[]; className
     return () => io.disconnect()
   }, [])
 
-  const paused = reduced || !onScreen || hovered || held !== null
+  const holding = hovered || held !== null
+  const paused = reduced || !onScreen || holding
   const current = items[turn]
   if (!current) return null
   const out = /^https?:/.test(workHref(current))
@@ -100,7 +101,9 @@ export default function Reel({ items, className }: { items: ArtItem[]; className
         </div>
       </Link>
 
-      {/* A bar for each project; the current one fills as it shows */}
+      {/* A bar for each project; the current one fills as it shows. Held on
+          one (from the list, or pointing at the reel), only that one is
+          filled, so it's clear which it is */}
       <div className="-mx-1 mt-1 flex" role="group" aria-label="Projects">
         {items.map((it, i) => (
           <button
@@ -111,19 +114,18 @@ export default function Reel({ items, className }: { items: ArtItem[]; className
             aria-current={i === turn}
             className="group/bar flex-1 px-1 py-2"
           >
-            <span className="relative block h-[3px] overflow-hidden rounded-full bg-neutral-200 transition-colors group-hover/bar:bg-neutral-300 dark:bg-neutral-800">
+            <span className="relative block h-[2px] overflow-hidden rounded-full bg-neutral-200 transition-colors group-hover/bar:bg-neutral-300 dark:bg-neutral-800 dark:group-hover/bar:bg-neutral-700">
               <span
                 // Remounted each turn so the fill starts over
-                key={i === turn ? `on-${turn}-${prev}` : "off"}
+                key={i === turn ? `on-${turn}-${prev}-${holding}` : "off"}
                 onAnimationEnd={() => show((turn + 1) % items.length)}
                 className={cn(
                   "absolute inset-y-0 left-0 rounded-full bg-foreground",
-                  i < turn && "w-full opacity-30",
-                  i > turn && "w-0",
-                  i === turn && (reduced ? "w-full" : "reel-fill"),
+                  i !== turn && (i < turn && !holding ? "w-full opacity-30" : "w-0"),
+                  i === turn && (reduced || holding ? "w-full" : "reel-fill"),
                 )}
                 style={
-                  i === turn && !reduced
+                  i === turn && !reduced && !holding
                     ? { animationDuration: `${TURN_MS}ms`, animationPlayState: paused ? "paused" : "running" }
                     : undefined
                 }

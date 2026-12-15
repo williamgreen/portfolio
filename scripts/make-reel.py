@@ -1,29 +1,36 @@
 """The homepage reel's slides: one 16:9 picture per project, all on the same
-soft grey.
+soft grey, in one of two mockups shared by every project.
 
-Web products are their bare page (no browser, no laptop) set in from the top
-left and running off the right and bottom, so you see into the product. Phone
-apps are a row of bare screens, centred. Ravelin's and GetGround's pages come
-from their old cover videos, the floating panel laid back into the page; those
-two also get a video, which plays while the reel is held on them.
+Web products sit in one light browser window, set in from the top left and
+running off the right and bottom, its address bar naming the product. Phone
+apps are two screens in one light phone, side by side and staggered, rising
+from the bottom edge. Ravelin's and GetGround's pages come from their old
+cover videos, the floating panel laid back into the page; those two also get
+a video, which plays while the reel is held on them. Practice's page is its
+own site's app window (practice-app.png); Macro's screens are its site's
+(macro-home.png, macro-trends.png).
 
 Writes public/images/work/<slug>-reel.jpg, and <slug>-reel.mp4/.webm for the
 ones that move.
 
-    python3 scripts/make-reel.py
+    python3 scripts/make-reel.py [slug ...]
 """
 import subprocess
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 WORK = "public/images/work"
 W, H = 1280, 720
 BG = (247, 247, 247)  # .cover-ground in globals.css
+FONT = "/usr/share/fonts/opentype/inter/Inter-Medium.otf"
 
-# Web: where the page's top left sits, and its corner
-PAGE_X, PAGE_Y, PAGE_R = 72, 64, 14
-# Phones: the screens' height, gap and corner
-PH_H, PH_GAP, PH_R = 600, 28, 30
+# The browser: its top left, corner, and bar
+WIN_X, WIN_Y, WIN_R = 72, 60, 16
+BAR_H = 46
+BAR = (246, 246, 246)
+# The phone: its width, corner and bezel, the gap between two, and how much
+# lower the second stands
+PH_W, PH_R, PH_BEZEL, PH_GAP, PH_STAGGER = 330, 52, 9, 48, 56
 
 
 def shadow(box, r, alpha=34, blur=16, dy=6):
@@ -41,9 +48,9 @@ def rounded(size, r):
     return m
 
 
-def hairline(img, box, r):
+def hairline(img, box, r, alpha=20):
     edge = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    ImageDraw.Draw(edge).rounded_rectangle(box, r, outline=(0, 0, 0, 20), width=2)
+    ImageDraw.Draw(edge).rounded_rectangle(box, r, outline=(0, 0, 0, alpha), width=2)
     img.alpha_composite(edge)
 
 
@@ -51,43 +58,59 @@ def ground():
     return Image.new("RGBA", (W, H), BG + (255,))
 
 
-def web(page):
-    """page: the product's page, any size; scaled to run off the right."""
-    w = W - PAGE_X + 40
+def browser(page, url):
+    """page: the product's page, any size, scaled to the window's width."""
+    w, h = W - WIN_X + 40, H - WIN_Y + 40  # runs off right and bottom
+    win = Image.new("RGBA", (w, h), (255, 255, 255, 255))
+    d = ImageDraw.Draw(win)
+    d.rectangle((0, 0, w, BAR_H), fill=BAR + (255,))
+    d.line((0, BAR_H, w, BAR_H), fill=(232, 232, 232, 255), width=1)
+    # Three quiet dots, and the address in the middle of what shows
+    for i in range(3):
+        cx = 24 + i * 20
+        d.ellipse((cx - 6, BAR_H / 2 - 6, cx + 6, BAR_H / 2 + 6), fill=(222, 222, 222, 255))
+    font = ImageFont.truetype(FONT, 15)
+    tw = d.textlength(url, font=font)
+    pw, ph = max(260, tw + 48), 28
+    mid = (W - WIN_X) / 2
+    d.rounded_rectangle((mid - pw / 2, BAR_H / 2 - ph / 2, mid + pw / 2, BAR_H / 2 + ph / 2), 8, fill=(236, 236, 236, 255))
+    d.text((mid, BAR_H / 2), url, font=font, fill=(120, 120, 120, 255), anchor="mm")
     p = page.convert("RGB")
     p = p.resize((w, round(p.height * w / p.width)), Image.LANCZOS)
-    h = H - PAGE_Y + 40
-    if p.height < h:
+    room = h - BAR_H - 1
+    if p.height < room:  # carry the foot of the page on down
         a = np.asarray(p)
-        p = Image.fromarray(np.vstack([a, np.repeat(a[-1:], h - p.height, axis=0)]))
-    p = p.crop((0, 0, w, h)).convert("RGBA")
-    p.putalpha(rounded(p.size, PAGE_R))
+        p = Image.fromarray(np.vstack([a, np.repeat(a[-1:], room - p.height, axis=0)]))
+    win.alpha_composite(p.crop((0, 0, w, room)).convert("RGBA"), (0, BAR_H + 1))
+    win.putalpha(rounded(win.size, WIN_R))
     img = ground()
-    box = (PAGE_X, PAGE_Y, PAGE_X + w, PAGE_Y + h)
-    img.alpha_composite(shadow(box, PAGE_R))
-    img.alpha_composite(p, (PAGE_X, PAGE_Y))
-    hairline(img, box, PAGE_R)
+    box = (WIN_X, WIN_Y, WIN_X + w, WIN_Y + h)
+    img.alpha_composite(shadow(box, WIN_R))
+    img.alpha_composite(win, (WIN_X, WIN_Y))
+    hairline(img, box, WIN_R)
     return img
 
 
 def phones(screens):
-    """screens: the app's screens, left to right, each scaled to PH_H tall."""
-    # As tall as PH_H, unless that would take them nearer the sides than
-    # the web pages come to the top
-    wide = sum(s.width / s.height for s in screens)
-    h = min(PH_H, round((W - 2 * 150 - PH_GAP * (len(screens) - 1)) / wide))
-    scaled = [s.convert("RGB").resize((round(s.width * h / s.height), h), Image.LANCZOS) for s in screens]
-    total = sum(s.width for s in scaled) + PH_GAP * (len(scaled) - 1)
-    x, y = (W - total) // 2, (H - h) // 2
+    """screens: two of the app's screens, whole (status bar and all)."""
+    sw = PH_W - 2 * PH_BEZEL
+    total = len(screens) * PH_W + PH_GAP * (len(screens) - 1)
+    x = (W - total) // 2
     img = ground()
-    for s in scaled:
-        box = (x, y, x + s.width, y + h)
-        img.alpha_composite(shadow(box, PH_R, alpha=30, blur=14, dy=5))
-        s = s.convert("RGBA")
-        s.putalpha(rounded(s.size, PH_R))
-        img.alpha_composite(s, (x, y))
-        hairline(img, box, PH_R)
-        x += s.width + PH_GAP
+    for i, s in enumerate(screens):
+        s = s.convert("RGB")
+        s = s.resize((sw, round(s.height * sw / s.width)), Image.LANCZOS).convert("RGBA")
+        s.putalpha(rounded(s.size, PH_R - PH_BEZEL))
+        bh = s.height + 2 * PH_BEZEL
+        y = 64 + i * PH_STAGGER
+        body = Image.new("RGBA", (PH_W, bh), (255, 255, 255, 255))
+        body.putalpha(rounded(body.size, PH_R))
+        body.alpha_composite(s, (PH_BEZEL, PH_BEZEL))
+        box = (x, y, x + PH_W, y + bh)
+        img.alpha_composite(shadow(box, PH_R, alpha=40, blur=18, dy=8))
+        img.alpha_composite(body, (x, y))
+        hairline(img, box, PH_R, alpha=22)
+        x += PH_W + PH_GAP
     return img
 
 
@@ -130,24 +153,7 @@ def dashboard(slug, frame):
     return page
 
 
-def practice_page():
-    cover = Image.open(f"{WORK}/practice-cover.png").convert("RGBA")
-    # Its window, below the browser's bar
-    return cover.crop((130, 170 + 52, cover.width, cover.height))
-
-
-def macro_screen(t, clean=None):
-    out = subprocess.run(
-        ["ffmpeg", "-v", "error", "-ss", str(t), "-i", f"{WORK}/macro-screen.mp4", "-frames:v", "1", "-f", "image2pipe",
-         "-vcodec", "png", "-"],
-        capture_output=True, check=True,
-    ).stdout
-    from io import BytesIO
-    img = Image.open(BytesIO(out)).convert("RGB")
-    if clean:
-        # The recording's touch marker, on plain white: paint it out
-        ImageDraw.Draw(img).ellipse(clean, fill=(255, 255, 255))
-    return img
+URLS = {"practice": "ourpractice.co", "ravelin": "dashboard.ravelin.com", "getground": "app.getground.co.uk"}
 
 
 # -- output ----------------------------------------------------------------
@@ -208,12 +214,12 @@ if __name__ == "__main__":
     only = sys.argv[1:]
     want = lambda s: not only or s in only
     if want("practice"):
-        save("practice", web(practice_page()))
+        save("practice", browser(Image.open(f"{WORK}/practice-app.png"), URLS["practice"]))
     if want("scene"):
-        save("scene", phones([Image.open(f"{WORK}/scene-{n}.png") for n in ("home", "add-gig", "profile")]))
+        save("scene", phones([Image.open(f"{WORK}/scene-{n}.png") for n in ("home", "profile")]))
     if want("macro"):
-        save("macro", phones([macro_screen(0), macro_screen(4.4, (428, 478, 560, 608)), macro_screen(10.2)]))
+        save("macro", phones([Image.open(f"{WORK}/macro-{n}.png") for n in ("home", "trends")]))
     for slug in PANELS:
         if want(slug):
-            video(slug, f"{WORK}/{slug}-cover.mp4", lambda f, s=slug: web(dashboard(s, f)), STILL_AT[slug])
+            video(slug, f"{WORK}/{slug}-cover.mp4", lambda f, s=slug: browser(dashboard(s, f), URLS[s]), STILL_AT[slug])
     print("done")
