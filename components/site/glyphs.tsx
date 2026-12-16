@@ -30,21 +30,21 @@ export function MacroGlyph({ className }: GlyphProps) {
   )
 }
 
-// Ravelin: its eight-point star, with the pentagon at its heart
+// Ravelin: a star fort, its bastions round a pentagon keep
 export function RavelinGlyph({ className }: GlyphProps) {
   return (
     <Svg className={className}>
-      <path d="M12 3l2.2 3.7 4.2-1.1-1.1 4.2L21 12l-3.7 2.2 1.1 4.2-4.2-1.1L12 21l-2.2-3.7-4.2 1.1 1.1-4.2L3 12l3.7-2.2-1.1-4.2 4.2 1.1Z" {...stroke} />
-      <path d="M12 9.5l2.4 1.7-.9 2.8h-3l-.9-2.8Z" {...stroke} />
+      <path d="M10.8 7.0L9.8 5.8L12.0 2.9L14.1 5.8L13.1 7.0L17.2 10.0L18.0 8.7L21.5 9.8L19.4 12.8L17.9 12.2L16.3 17.0L17.9 17.4L17.8 21.0L14.4 19.9L14.5 18.4L9.4 18.4L9.5 19.9L6.1 21.0L6.0 17.4L7.6 17.0L6.0 12.2L4.6 12.8L2.4 9.8L5.9 8.7L6.7 10.0Z" {...stroke} />
+      <path d="M12.0 9.6L14.4 11.4L13.5 14.3L10.4 14.3L9.5 11.4Z" {...stroke} />
     </Svg>
   )
 }
 
-// Scene: its S, squared off
+// Scene: a stepped block of bricks, drawn in isometric
 export function SceneGlyph({ className }: GlyphProps) {
   return (
     <Svg className={className}>
-      <path d="M17.5 5h-9a2 2 0 0 0-2 2v2.5a2 2 0 0 0 2 2h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-9" {...stroke} />
+      <path d="M4.4 14.3L14.9 20.4L14.9 16.4L9.6 13.4L9.6 9.4L4.4 6.4L4.4 14.3M9.1 3.6L14.4 6.7L14.4 10.6L19.6 13.6L19.6 17.6M9.1 3.6L4.4 6.4M14.4 6.7L9.6 9.4M14.4 10.6L9.6 13.4M19.6 13.6L14.9 16.4M19.6 17.6L14.9 20.4M4.4 10.3L9.6 13.4" {...stroke} />
     </Svg>
   )
 }
