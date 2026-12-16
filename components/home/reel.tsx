@@ -1,6 +1,6 @@
 "use client"
 
-import { createContext, useContext, useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { ArrowRight, ArrowUpRight } from "lucide-react"
 import type { ArtItem } from "@/components/work/cover-art"
@@ -15,27 +15,12 @@ export const workHref = (item: ArtItem) =>
 // How long each project shows before the next comes up
 const TURN_MS = 1700
 
-// The project the list is pointing at, if any: the reel holds on it
-const Held = createContext<{ held: number | null; hold: (i: number | null) => void }>({
-  held: null,
-  hold: () => {},
-})
-
-export function ReelProvider({ children }: { children: React.ReactNode }) {
-  const [held, hold] = useState<number | null>(null)
-  return <Held.Provider value={{ held, hold }}>{children}</Held.Provider>
-}
-
-export const useHold = () => useContext(Held).hold
-
 // The work, one project after another, quickly: each comes up from below as
 // the last sinks back. Under it a bar for each, the current one filling as
 // it shows (the bar's own animation turns the reel, so pausing it pauses
-// the reel). Pointing at a project in the list, or at the reel, holds it
-// there and plays it if it moves.
+// the reel). Pointing at the reel holds it there and plays it if it moves.
 export default function Reel({ items, className }: { items: ArtItem[]; className?: string }) {
   const reduced = usePrefersReducedMotion()
-  const { held } = useContext(Held)
   const ref = useRef<HTMLDivElement>(null)
   const [turn, setTurn] = useState(0)
   // The one before, sinking back, while the current one comes up
@@ -51,12 +36,6 @@ export default function Reel({ items, className }: { items: ArtItem[]; className
     turnRef.current = i
   }
 
-  // Held from the list: go straight to it
-  useEffect(() => {
-    if (held !== null) show(held)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [held])
-
   useEffect(() => {
     const el = ref.current
     if (!el) return
@@ -65,7 +44,7 @@ export default function Reel({ items, className }: { items: ArtItem[]; className
     return () => io.disconnect()
   }, [])
 
-  const holding = hovered || held !== null
+  const holding = hovered
   const paused = reduced || !onScreen || holding
   const current = items[turn]
   if (!current) return null
@@ -91,7 +70,7 @@ export default function Reel({ items, className }: { items: ArtItem[]; className
               // A turn's slide comes up from below; the first, and any with
               // reduced motion, just appears
               animate={!reduced && prev !== null}
-              playing={i === turn && (hovered || held === i) && !reduced}
+              playing={i === turn && hovered && !reduced}
             />
           ))}
           <div
@@ -102,8 +81,7 @@ export default function Reel({ items, className }: { items: ArtItem[]; className
       </Link>
 
       {/* A bar for each project; the current one fills as it shows. Held on
-          one (from the list, or pointing at the reel), only that one is
-          filled, so it's clear which it is */}
+          one (pointing at the reel), only that one is filled, so it's clear which it is */}
       <div className="-mx-1 mt-1 flex" role="group" aria-label="Projects">
         {items.map((it, i) => (
           <button

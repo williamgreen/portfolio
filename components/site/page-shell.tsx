@@ -8,7 +8,7 @@ import SiteFooter from "./site-footer"
 export default function PageShell({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <div className="mx-auto max-w-[864px] px-6 pb-10 pt-12 sm:px-10 sm:pt-20">
+      <div className="mx-auto max-w-[784px] px-6 pb-10 pt-12 sm:px-10">
         <div className={cn("max-w-[520px]", className)}>
           <SiteHeader />
           {children}
