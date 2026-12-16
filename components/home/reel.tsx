@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
-import { ArrowRight, ArrowUpRight } from "lucide-react"
 import type { ArtItem } from "@/components/work/cover-art"
 import { usePrefersReducedMotion } from "@/lib/use-reduced-motion"
 import { cn } from "@/lib/utils"
@@ -16,8 +15,8 @@ export const workHref = (item: ArtItem) =>
 const TURN_MS = 1700
 
 // The work, one project after another, quickly: each comes up from below as
-// the last sinks back. Under it a bar for each, the current one filling as
-// it shows (the bar's own animation turns the reel, so pausing it pauses
+// the last sinks back. Over its top a bar for each, the current one filling
+// as it shows (the bar's own animation turns the reel, so pausing it pauses
 // the reel). Pointing at the reel holds it there and plays it if it moves.
 export default function Reel({ items, className }: { items: ArtItem[]; className?: string }) {
   const reduced = usePrefersReducedMotion()
@@ -49,10 +48,9 @@ export default function Reel({ items, className }: { items: ArtItem[]; className
   const current = items[turn]
   if (!current) return null
   const out = /^https?:/.test(workHref(current))
-  const Arrow = out ? ArrowUpRight : ArrowRight
 
   return (
-    <div ref={ref} className={className}>
+    <div ref={ref} className={cn("relative", className)}>
       <Link
         href={workHref(current)}
         {...(out ? { target: "_blank", rel: "noopener noreferrer" } : {})}
@@ -80,25 +78,28 @@ export default function Reel({ items, className }: { items: ArtItem[]; className
         </div>
       </Link>
 
-      {/* A bar for each project; the current one fills as it shows. Held on
-          one (pointing at the reel), only that one is filled, so it's clear which it is */}
-      <div className="-mx-1 mt-1 flex" role="group" aria-label="Projects">
+      {/* A bar for each project, floating over the top of the reel like a
+          story's; the current one fills as it shows. Held on one (pointing
+          at the reel), only that one is filled, so it's clear which it is */}
+      <div className="absolute inset-x-0 top-0 z-20 flex px-2 pt-0.5" role="group" aria-label="Projects">
         {items.map((it, i) => (
           <button
             key={it.slug}
             type="button"
             onClick={() => show(i)}
+            onPointerEnter={(e) => e.pointerType === "mouse" && setHovered(true)}
+            onPointerLeave={() => setHovered(false)}
             aria-label={`Show ${it.title}`}
             aria-current={i === turn}
-            className="group/bar flex-1 px-1 py-2"
+            className="group/bar flex-1 px-0.5 py-1"
           >
-            <span className="relative block h-[2px] overflow-hidden rounded-full bg-neutral-200 transition-colors group-hover/bar:bg-neutral-300 dark:bg-neutral-800 dark:group-hover/bar:bg-neutral-700">
+            <span className="relative block h-[2px] overflow-hidden rounded-full bg-black/[0.08] transition-colors group-hover/bar:bg-black/[0.16]">
               <span
                 // Remounted each turn so the fill starts over
                 key={i === turn ? `on-${turn}-${prev}-${holding}` : "off"}
                 onAnimationEnd={() => show((turn + 1) % items.length)}
                 className={cn(
-                  "absolute inset-y-0 left-0 rounded-full bg-foreground",
+                  "absolute inset-y-0 left-0 rounded-full bg-black/70",
                   i !== turn && (i < turn && !holding ? "w-full opacity-30" : "w-0"),
                   i === turn && (reduced || holding ? "w-full" : "reel-fill"),
                 )}
@@ -113,28 +114,10 @@ export default function Reel({ items, className }: { items: ArtItem[]; className
         ))}
       </div>
 
-      {/* What's showing, and where it goes */}
-      <div className="mt-1 flex items-baseline justify-between gap-3 text-sm leading-5">
-        <p className="min-w-0 truncate" aria-live="polite">
-          <span className="font-medium text-foreground">{current.title}</span>{" "}
-          <span className="text-muted-foreground">{current.subtitle.replace(/\.$/, "")}</span>
-        </p>
-        <span
-          aria-hidden="true"
-          className={cn(
-            "flex shrink-0 items-center gap-0.5 tabular-nums transition-colors duration-200",
-            hovered ? "text-foreground" : "text-muted-foreground",
-          )}
-        >
-          {hovered ? (
-            <>
-              View <Arrow className="h-3.5 w-3.5" />
-            </>
-          ) : (
-            `${String(turn + 1).padStart(2, "0")}/${String(items.length).padStart(2, "0")}`
-          )}
-        </span>
-      </div>
+      {/* What's showing, for screen readers; the reel itself shows it */}
+      <p className="sr-only" aria-live="polite">
+        {current.title}: {current.subtitle}
+      </p>
     </div>
   )
 }
@@ -181,7 +164,7 @@ function Slide({
     >
       {still && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={still} alt="" draggable={false} decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+        <img src={still} alt="" draggable={false} decoding="async" className="absolute inset-0 h-full w-full translate-y-1.5 object-cover" />
       )}
       {video && state !== "off" && (
         <video
@@ -192,7 +175,7 @@ function Slide({
           preload="none"
           onPlaying={() => setShown(true)}
           className={cn(
-            "absolute inset-0 h-full w-full object-cover transition-opacity duration-200",
+            "absolute inset-0 h-full w-full translate-y-1.5 object-cover transition-opacity duration-200",
             shown && playing ? "opacity-100" : "opacity-0",
           )}
         >
