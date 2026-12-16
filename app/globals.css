@@ -281,6 +281,15 @@
 .reel-fill {
   animation: reel-fill linear both;
 }
+/* Over the reel's slides, fixed while they move: clear for the top 9px,
+   where the bars sit (6–8px down), and solid a pixel above where the
+   mock-ups start (a twelfth of the way down, plus the 6px they're nudged
+   down by: 21px at the reel's 180px height), so it touches nothing at
+   rest, only what rises off the top or comes down from above */
+.reel-mask {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 9px, #000 calc(8.333% + 5px));
+  mask-image: linear-gradient(to bottom, transparent 9px, #000 calc(8.333% + 5px));
+}
 @keyframes reel-in {
   from {
     transform: translateY(10%);
