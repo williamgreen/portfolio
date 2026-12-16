@@ -12,6 +12,7 @@ import {
   LinearLogo,
   NextLogo,
   SuperwhisperLogo,
+  SupabaseLogo,
   ThingsLogo,
   VercelLogo,
 } from "@/components/site/logos"
@@ -42,6 +43,7 @@ const STACK: {
       { name: "Claude Code", detail: "Writing code through conversation", href: "https://www.claude.com/product/claude-code", Logo: ClaudeLogo },
       { name: "Next.js", detail: "Websites and web apps", href: "https://nextjs.org/", Logo: NextLogo },
       { name: "Vercel", detail: "Hosting", href: "https://vercel.com/", Logo: VercelLogo },
+      { name: "Supabase", detail: "Database and auth", href: "https://supabase.com/", Logo: SupabaseLogo },
       { name: "Superwhisper", detail: "Dictation", href: "https://superwhisper.com/", Logo: SuperwhisperLogo },
       { name: "Agentation", detail: "Feedback on UI for AI agents", href: "https://www.agentation.com/", Logo: AgentationLogo },
     ],
