@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ContributionDay } from "@/lib/github";
 
@@ -29,8 +28,7 @@ const plural = (count: number) => `${count.toLocaleString("en-GB")} contribution
 
 // What I've pushed to GitHub lately, the width of the column it's in: a bar
 // for each day (pointed at, a bar shows its day above it), then the last few
-// weeks' total and this year's. The whole thing opens GitHub; pointed at,
-// the first total says so.
+// weeks' total and this year's. The whole thing opens GitHub.
 export default function GithubContributions({
   days,
   thisYear,
@@ -133,16 +131,7 @@ export default function GithubContributions({
       <dl className="mt-3 text-xs font-medium leading-4 text-muted-foreground">
         <div className="flex items-baseline justify-between gap-3 pb-3">
           <dt>Last {days.length} days</dt>
-          {/* The total; pointed at, it becomes the way out to GitHub */}
-          <dd className="relative tabular-nums">
-            <span className="transition-opacity duration-150 [@media(hover:hover)]:group-hover:opacity-0">
-              {plural(total)}
-            </span>
-            <span className="absolute inset-y-0 right-0 flex items-center gap-0.5 whitespace-nowrap text-foreground opacity-0 transition-opacity duration-150 [@media(hover:hover)]:group-hover:opacity-100">
-              GitHub
-              <ArrowUpRight aria-hidden="true" className="h-3 w-3 shrink-0" />
-            </span>
-          </dd>
+          <dd className="tabular-nums">{plural(total)}</dd>
         </div>
         <div className="flex items-baseline justify-between gap-3 border-t border-dotted border-neutral-300 pt-3 dark:border-neutral-700">
           <dt>Year to date</dt>

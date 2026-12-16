@@ -183,6 +183,15 @@
     animation: dot-flash 560ms steps(1, end) infinite;
   }
 }
+/* The name in the header: pointed at, each letter flashes through the same
+   colours as the mark, each starting at its own place in the run (three
+   steps on from the letter before) so they're all different at once */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .name-flash:hover span {
+    animation: dot-flash 480ms steps(1, end) infinite;
+    animation-delay: calc(var(--i) * -180ms);
+  }
+}
 @keyframes dot-flash {
   0% { color: #00d5ff; }
   12.5% { color: #ff2bd6; }
