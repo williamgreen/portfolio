@@ -1,18 +1,5 @@
 import Link from "next/link"
-import {
-  Cloud,
-  CloudDrizzle,
-  CloudFog,
-  CloudLightning,
-  CloudMoon,
-  CloudRain,
-  CloudSnow,
-  CloudSun,
-  Moon,
-  Sun,
-  type LucideIcon,
-} from "lucide-react"
-import { getBristolWeather, type Weather } from "@/lib/weather"
+import { lastCommit } from "@/lib/commit"
 import { Diamond } from "./diamond"
 
 // My mark, as on my avatar. Pointed at, it flashes through bright colours
@@ -21,51 +8,33 @@ export function Dot({ className = "" }: { className?: string }) {
   return <Diamond className={`dot-flash text-foreground ${className}`} />
 }
 
-// A WMO weather code, as an icon and a word or two
-function describe({ code, isDay }: Weather): [LucideIcon, string] {
-  if (code === 0) return [isDay ? Sun : Moon, "Clear"]
-  if (code <= 2) return [isDay ? CloudSun : CloudMoon, "Partly cloudy"]
-  if (code === 3) return [Cloud, "Overcast"]
-  if (code <= 48) return [CloudFog, "Foggy"]
-  if (code <= 57) return [CloudDrizzle, "Drizzle"]
-  if (code <= 67 || (code >= 80 && code <= 82)) return [CloudRain, "Rain"]
-  if (code <= 77 || code === 85 || code === 86) return [CloudSnow, "Snow"]
-  return [CloudLightning, "Thunderstorms"]
-}
-
-function Conditions({ weather }: { weather: Weather }) {
-  const [Icon, words] = describe(weather)
-  const temp = Math.round(weather.temperature)
+// The mark, the year, the colophon, and the commit the site was built from
+export default function SiteFooter() {
+  const commit = lastCommit()
   return (
-    <span className="flex items-center gap-1.5" title={`${words}, ${temp}°C in Bristol right now`}>
-      <Icon aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={1.75} />
-      <span className="tabular-nums">{temp}°</span>
-      <span className="sr-only">{words}</span>
-    </span>
-  )
-}
-
-export default async function SiteFooter() {
-  const weather = await getBristolWeather()
-  return (
-    <footer className="reveal mt-24 flex items-center justify-between gap-4 whitespace-nowrap text-[13px] text-muted-foreground">
-      <div className="flex items-center gap-2.5">
-        <Dot className="h-3 w-3" />
-        <span>
-          <span className="max-[400px]:hidden">Will Green </span>© {new Date().getFullYear()}
-          <span className="px-1.5">·</span>
-          <Link href="/about" className="link-quiet">
-            Colophon
-          </Link>
-        </span>
-      </div>
-      <div className="flex items-center gap-2.5">
-        {weather && <Conditions weather={weather} />}
-        {weather && <span aria-hidden="true" className="h-3 w-px bg-neutral-200 dark:bg-neutral-800" />}
-        <span>
-          Bristol<span className="max-sm:hidden">, UK</span>
-        </span>
-      </div>
+    <footer className="reveal mt-24 flex items-center gap-2.5 whitespace-nowrap text-sm text-muted-foreground">
+      <Dot className="h-3 w-3" />
+      <span>
+        Will Green © {new Date().getFullYear()}
+        <span className="px-1.5">·</span>
+        <Link href="/about" className="link-quiet">
+          Colophon
+        </Link>
+        {commit && (
+          <>
+            <span className="px-1.5">·</span>
+            <a
+              href={commit.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="The commit this version of the site was built from"
+              className="link-quiet tabular-nums"
+            >
+              {commit.short}
+            </a>
+          </>
+        )}
+      </span>
     </footer>
   )
 }

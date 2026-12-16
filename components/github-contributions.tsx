@@ -7,10 +7,10 @@ import type { ContributionDay } from "@/lib/github";
 
 const LEVEL_CLASSES: Record<ContributionDay["level"], string> = {
   0: "bg-neutral-200 dark:bg-neutral-800",
-  1: "bg-green-300 dark:bg-green-900",
-  2: "bg-green-400 dark:bg-green-700",
-  3: "bg-green-500 dark:bg-green-600",
-  4: "bg-green-700 dark:bg-green-500",
+  1: "bg-[#7bf1a8] dark:bg-[#0d542b]",
+  2: "bg-[#05df72] dark:bg-[#008138]",
+  3: "bg-[#00a63e] dark:bg-[#00c950]",
+  4: "bg-[#016630] dark:bg-[#7bf1a8]",
 };
 
 const STAGGER_MS = 18;
@@ -72,9 +72,8 @@ export default function GithubContributions({
       aria-label={`${plural(total)} on GitHub in the last ${days.length} days, ${plural(thisYear)} this year. Open GitHub profile.`}
       onMouseLeave={() => setHovered(null)}
       className={cn(
-        "group relative -mx-2.5 block rounded-[12px] px-2.5 py-2.5",
-        "transition-colors duration-200 [@media(hover:hover)]:hover:bg-neutral-100/80 active:bg-neutral-100/80 dark:[@media(hover:hover)]:hover:bg-neutral-900",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "group relative block rounded-md",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4",
         className,
       )}
     >
@@ -99,22 +98,22 @@ export default function GithubContributions({
           style={{ left: `${tipLeft}%`, transition: "left 120ms ease-out, opacity 150ms" }}
         >
           {shownDay && (
-            <div className="whitespace-nowrap rounded-lg bg-neutral-900 px-2.5 py-1.5 text-[13px] leading-[18px] text-white shadow-[0_4px_12px_-4px_rgb(0_0_0/0.3)] dark:bg-neutral-100 dark:text-neutral-900">
-              <div className="font-medium">{formatDay(shownDay.date)}</div>
+            <div className="whitespace-nowrap rounded-md bg-neutral-900 px-2 py-1 text-xs font-medium leading-4 text-white shadow-[0_4px_12px_-4px_rgb(0_0_0/0.3)] dark:bg-neutral-100 dark:text-neutral-900">
+              <div>{formatDay(shownDay.date)}</div>
               <div className="text-neutral-400 dark:text-neutral-500">
                 {shownDay.count === 0 ? "No contributions" : plural(shownDay.count)}
               </div>
             </div>
           )}
         </div>
-        <div ref={barsRef} aria-hidden="true" className="flex h-5 items-end gap-[3px]">
+        <div ref={barsRef} aria-hidden="true" className="flex h-5 items-end gap-[2px]">
           {days.map((day, i) => {
             const distance = hovered === null ? Infinity : Math.abs(i - hovered);
             const scale = !shown ? 0 : distance === 0 ? 0.6 : distance === 1 ? 0.8 : 1;
             return (
               <div
                 key={day.date}
-                className={cn("h-full min-w-0 flex-1 rounded-[2px]", LEVEL_CLASSES[day.level])}
+                className={cn("h-full min-w-0 flex-1 rounded-[3px]", LEVEL_CLASSES[day.level])}
                 style={{
                   transform: `scaleY(${scale})`,
                   transformOrigin: "bottom",
@@ -131,8 +130,8 @@ export default function GithubContributions({
         </div>
       </div>
 
-      <dl className="mt-2.5 text-sm leading-5 text-muted-foreground">
-        <div className="flex items-baseline justify-between gap-3 pb-2.5">
+      <dl className="mt-3 text-xs font-medium leading-4 text-muted-foreground">
+        <div className="flex items-baseline justify-between gap-3 pb-3">
           <dt>Last {days.length} days</dt>
           {/* The total; pointed at, it becomes the way out to GitHub */}
           <dd className="relative tabular-nums">
@@ -141,12 +140,12 @@ export default function GithubContributions({
             </span>
             <span className="absolute inset-y-0 right-0 flex items-center gap-0.5 whitespace-nowrap text-foreground opacity-0 transition-opacity duration-150 [@media(hover:hover)]:group-hover:opacity-100">
               GitHub
-              <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+              <ArrowUpRight aria-hidden="true" className="h-3 w-3 shrink-0" />
             </span>
           </dd>
         </div>
-        <div className="flex items-baseline justify-between gap-3 border-t border-dashed border-neutral-200 pt-2.5 dark:border-neutral-800">
-          <dt>This year</dt>
+        <div className="flex items-baseline justify-between gap-3 border-t border-dotted border-neutral-300 pt-3 dark:border-neutral-700">
+          <dt>Year to date</dt>
           <dd className="tabular-nums">{plural(thisYear)}</dd>
         </div>
       </dl>

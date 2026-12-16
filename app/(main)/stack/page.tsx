@@ -1,6 +1,4 @@
 import { Metadata } from "next"
-import PageShell from "@/components/site/page-shell"
-import PageTitle from "@/components/site/page-title"
 import Section from "@/components/site/section"
 import { Row, Tile } from "@/components/site/row"
 
@@ -28,12 +26,15 @@ const STACK: { label: string; tools: { name: string; detail: string; href: strin
   },
 ]
 
+// In the home page's frame: only the left column changes
 export default function StackPage() {
   return (
-    <PageShell>
-      <PageTitle title="Stack">The tools I use.</PageTitle>
+    <>
+      <p className="reveal mt-10 text-pretty leading-relaxed text-muted-foreground [--i:1]">
+        The tools I use to design and build things.
+      </p>
       {STACK.map((group, i) => (
-        <Section key={group.label} label={group.label} className={`mt-10 [--i:${i + 2}]`}>
+        <Section key={group.label} label={group.label} className={`[--i:${i + 2}]`}>
           {group.tools.map((tool) => (
             <Row
               key={tool.name}
@@ -49,6 +50,6 @@ export default function StackPage() {
           ))}
         </Section>
       ))}
-    </PageShell>
+    </>
   )
 }

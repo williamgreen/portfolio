@@ -9,8 +9,8 @@ export function Tile({ children, className }: { children: React.ReactNode; class
   return (
     <span
       className={cn(
-        "relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-[11px] bg-neutral-100/80 text-foreground",
-        "shadow-[inset_0_0_0_1px_rgb(0_0_0/0.04)] transition-colors duration-150 group-hover:bg-white dark:bg-neutral-900 dark:group-hover:bg-neutral-800",
+        "relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-neutral-50 text-foreground",
+        "shadow-[inset_0_0_0_1px_rgb(0_0_0/0.04)] transition-colors duration-150 group-hover:bg-white dark:bg-neutral-900/70 dark:group-hover:bg-neutral-800",
         "[&>svg]:transition-transform [&>svg]:duration-200 [&>svg]:ease-out motion-safe:group-hover:[&>svg]:scale-110",
         className,
       )}
@@ -29,8 +29,8 @@ export const ROW_ICON = cn(
 )
 
 export const ROW = cn(
-  "group flex w-full items-center gap-3.5 rounded-[12px] p-1.5 pr-3 text-left transition-[background-color,transform] duration-150",
-  "hover:bg-neutral-100/80 focus-visible:bg-neutral-100 focus-visible:outline-none active:scale-[0.985] dark:hover:bg-neutral-900 dark:focus-visible:bg-neutral-900",
+  "group flex w-full items-center gap-4 rounded-[10px] p-1.5 pr-3 text-left transition-[background-color,transform] duration-150",
+  "hover:bg-neutral-100 focus-visible:bg-neutral-100 focus-visible:outline-none active:scale-[0.985] dark:hover:bg-neutral-900 dark:focus-visible:bg-neutral-900",
 )
 
 // One line in a list: a mark, a name, a few words, and the arrow
