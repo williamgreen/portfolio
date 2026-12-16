@@ -1,19 +1,12 @@
 import Link from "next/link"
 import { lastCommit } from "@/lib/commit"
-import { Diamond } from "./diamond"
 
-// My mark, as on my avatar. Pointed at, it flashes through bright colours
-// (see .dot-flash).
-export function Dot({ className = "" }: { className?: string }) {
-  return <Diamond className={`dot-flash text-foreground ${className}`} />
-}
-
-// The mark, the year, the commit the site was built from, and the colophon
+// The year, the commit the site was built from, and the colophon. (The
+// mark is up by the name in the header.)
 export default function SiteFooter() {
   const commit = lastCommit()
   return (
-    <footer className="reveal mt-24 flex items-center gap-2.5 whitespace-nowrap text-sm text-muted-foreground">
-      <Dot className="h-3 w-3" />
+    <footer className="reveal mt-24 flex items-center whitespace-nowrap text-sm text-muted-foreground">
       <span>
         Will Green © {new Date().getFullYear()}
         {commit && (

@@ -184,8 +184,8 @@
 }
 
 /* The mark, pointed at: a quick flash through bright colours, a new one
-   every 70ms, back to black when the pointer leaves. In the header the
-   mark flashes when the name beside it is pointed at too */
+   every 70ms, back to black when the pointer leaves. It flashes when the
+   name beside it is pointed at too */
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .dot-flash:hover,
   .mark-flash:hover .dot-flash {

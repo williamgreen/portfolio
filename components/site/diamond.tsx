@@ -17,3 +17,9 @@ export function Diamond({ className = "" }: { className?: string }) {
     </svg>
   )
 }
+
+// The mark as it's shown: in the text colour, and pointed at, a flash
+// through bright colours (see .dot-flash)
+export function Dot({ className = "" }: { className?: string }) {
+  return <Diamond className={`dot-flash text-foreground ${className}`} />
+}
