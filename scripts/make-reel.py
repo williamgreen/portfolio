@@ -12,10 +12,11 @@ Sources:
   as pages in scripts/reel-pages/, rendered here with Playwright
 - Scene: its site's screenshots, already in the iPhone
   (scripts/reel-pages/scene-*.png, from ourscene.uk/screenshots)
-- Macro: its site's screens (macro-home.png, macro-trends.png), put in that
-  same iPhone
+- Macro: its screen from its old cover video (macro-screen.mp4), in that
+  same iPhone, moving: it also gets a video, played while the reel is held
+  on it
 
-Writes public/images/work/<slug>-reel.jpg.
+Writes public/images/work/<slug>-reel.jpg, and Macro's -reel.mp4/.webm.
 
     python3 scripts/make-reel.py [slug ...]
 """
@@ -100,12 +101,32 @@ def browser(page, url):
     return img
 
 
-def device(screen):
-    """A bare screen (status bar and all) in the iPhone Scene's site uses."""
-    frame = Image.open(f"{PAGES}/scene-home.png").convert("RGBA")
-    x0, y0, x1, y1 = DEVICE_SCREEN
-    s = screen.convert("RGB").resize((x1 - x0, y1 - y0), Image.LANCZOS).convert("RGBA")
-    s.putalpha(rounded(s.size, DEVICE_R))
+_FRAMES = {}
+
+
+def device(screen, width=PH_W, top=False):
+    """A bare screen (status bar and all) in the iPhone Scene's site uses,
+    the phone `width` wide. A screen of another shape is fitted to the
+    screen's width; with `top`, it's set at the top and its last row carried
+    on down (for Macro's, cut from a video that shows only the top of it)."""
+    if width not in _FRAMES:
+        f = Image.open(f"{PAGES}/scene-home.png").convert("RGBA")
+        _FRAMES[width] = f.resize((width, round(f.height * width / f.width)), Image.LANCZOS)
+    frame = _FRAMES[width].copy()
+    k = width / 1660
+    x0, y0, x1, y1 = (round(v * k) for v in DEVICE_SCREEN)
+    w, h = x1 - x0, y1 - y0
+    s = screen.convert("RGB")
+    if top:
+        s = s.resize((w, round(s.height * w / s.width)), Image.LANCZOS)
+        a = np.asarray(s)
+        if a.shape[0] < h:
+            a = np.vstack([a, np.repeat(a[-1:], h - a.shape[0], axis=0)])
+        s = Image.fromarray(a[:h])
+    else:
+        s = s.resize((w, h), Image.LANCZOS)
+    s = s.convert("RGBA")
+    s.putalpha(rounded(s.size, round(DEVICE_R * k)))
     frame.alpha_composite(s, (x0, y0))
     return frame
 
@@ -117,7 +138,8 @@ def phones(devices):
     img = ground()
     for i, d in enumerate(devices):
         d = d.convert("RGBA")
-        d = d.resize((PH_W, round(d.height * PH_W / d.width)), Image.LANCZOS)
+        if d.width != PH_W:
+            d = d.resize((PH_W, round(d.height * PH_W / d.width)), Image.LANCZOS)
         y = PH_TOP + i * PH_STAGGER
         # A soft shadow from the phone's own outline
         m = Image.new("L", (W, H), 0)
@@ -146,6 +168,57 @@ def page(slug):
 URLS = {"practice": "ourpractice.co", "ravelin": "dashboard.ravelin.com", "getground": "app.getground.co.uk"}
 
 
+def frames(path, size):
+    w, h = size
+    p = subprocess.Popen(["ffmpeg", "-v", "error", "-i", path, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
+    while True:
+        buf = p.stdout.read(w * h * 3)
+        if len(buf) < w * h * 3:
+            break
+        yield Image.frombytes("RGB", (w, h), buf)
+
+
+def video(slug, imgs, rate=30):
+    """Writes <slug>-reel.mp4/.webm from 16:9 pictures, and the first as the
+    still."""
+    out = f"{WORK}/{slug}-reel"
+    enc = [
+        subprocess.Popen(
+            ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(rate),
+             "-i", "-", *args, path],
+            stdin=subprocess.PIPE,
+        )
+        for path, args in [
+            (out + ".mp4", ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "24", "-preset", "slow", "-movflags", "+faststart"]),
+            (out + ".webm", ["-c:v", "libvpx-vp9", "-pix_fmt", "yuv420p", "-crf", "36", "-b:v", "0", "-row-mt", "1"]),
+        ]
+    ]
+    for i, img in enumerate(imgs):
+        if i == 0:
+            save(slug, img)
+        data = img.convert("RGB").tobytes()
+        for e in enc:
+            e.stdin.write(data)
+    for e in enc:
+        e.stdin.close()
+        e.wait()
+
+
+# Macro: its screen cut from its cover video (macro-screen.mp4, by
+# make-work-art.py), the logging screen being dragged through, beside its
+# day as it ends up (a frame from later in the same video)
+MACRO_SIZE = (572, 916)
+MACRO_TODAY_AT = 11.0
+
+
+def macro_reel():
+    src = f"{WORK}/macro-screen.mp4"
+    shots = list(frames(src, MACRO_SIZE))
+    today = shots[round(MACRO_TODAY_AT * 30)]
+    right = device(today, top=True)
+    video("macro", (phones([device(f, top=True), right]) for f in shots))
+
+
 def save(slug, img):
     img.convert("RGB").save(f"{WORK}/{slug}-reel.jpg", quality=88, optimize=True)
 
@@ -162,5 +235,5 @@ if __name__ == "__main__":
     if want("scene"):
         save("scene", phones([Image.open(f"{PAGES}/scene-{n}.png") for n in ("home", "profile")]))
     if want("macro"):
-        save("macro", phones([device(Image.open(f"{WORK}/macro-{n}.png")) for n in ("home", "trends")]))
+        macro_reel()
     print("done")
