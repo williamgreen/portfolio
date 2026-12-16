@@ -22,6 +22,9 @@ const nextConfig = {
         destination: "/about",
         permanent: true,
       },
+      // The contact form became an email link on the homepage
+      { source: "/contact", destination: "/#connect", permanent: false },
+      { source: "/lab/:path*", destination: "/", permanent: false },
     ];
   },
   async headers() {

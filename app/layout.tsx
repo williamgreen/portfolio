@@ -11,10 +11,13 @@ export const metadata: Metadata = {
     default: "Will Green · Designer",
   },
   description:
-    "Designer based in Bristol, UK.",
+    "Software designer based in Bristol, UK.",
   generator: "Next.js",
   icons: {
-    icon: "/favicon.ico",
+    icon: [
+      { url: "/favicon.ico", sizes: "32x32" },
+      { url: "/icon.svg", type: "image/svg+xml" },
+    ],
     apple: "/apple-touch-icon.png",
   },
 };
@@ -22,7 +25,7 @@ export const metadata: Metadata = {
 export const viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#a3e635",
+  themeColor: "#ffffff",
 };
 
 export default function RootLayout({
@@ -40,7 +43,7 @@ export default function RootLayout({
           crossOrigin="anonymous"
         />
         <link
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
           rel="stylesheet"
         />
 
@@ -51,10 +54,6 @@ export default function RootLayout({
           defer
         ></script>
 
-        {/* Favicon and Touch Icons */}
-        <link rel="icon" href="/favicon.ico" sizes="any" />
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-        <meta name="theme-color" content="#a3e635" />
       </head>
       <body className="font-inter antialiased">
         <ThemeProvider

@@ -100,3 +100,133 @@
     font-family: "Inter", system-ui, -apple-system, sans-serif;
   }
 }
+
+/* Work cards (components/work). Transforms and opacity only, so they run on
+   the compositor. */
+@keyframes icon-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1.5deg);
+  }
+  50% {
+    transform: translateY(-5%) rotate(1.5deg);
+  }
+}
+
+@keyframes sticker-pop {
+  0% {
+    transform: scale(0.6) rotate(-20deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes caption-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    font-size: 14px;
+    line-height: 1.6;
+    letter-spacing: -0.006em;
+    font-feature-settings: "cv11";
+    text-rendering: optimizeLegibility;
+  }
+}
+
+@layer components {
+  /* A link inside running text: the words in full colour, a faint dotted
+     line under them */
+  .link {
+    @apply text-foreground underline decoration-neutral-300 decoration-dotted underline-offset-[3px] transition-colors duration-150 hover:decoration-neutral-500 dark:decoration-neutral-600;
+  }
+  /* A link among grey words that only shows itself on hover */
+  .link-quiet {
+    @apply transition-colors duration-150 hover:text-foreground;
+  }
+
+  /* Blocks that come in as the page loads, one after another (--i) */
+  .reveal {
+    animation: reveal 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: calc(var(--i, 0) * 70ms);
+  }
+  @keyframes reveal {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+      filter: blur(4px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .reveal {
+      animation: none;
+    }
+  }
+}
+
+/* The footer's mark, pointed at: a quick flash through bright colours, a
+   new one every 70ms, back to black when the pointer leaves */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .dot-flash:hover {
+    animation: dot-flash 560ms steps(1, end) infinite;
+  }
+}
+@keyframes dot-flash {
+  0% { color: #00d5ff; }
+  12.5% { color: #ff2bd6; }
+  25% { color: #ffd600; }
+  37.5% { color: #ff5a1f; }
+  50% { color: #8b5cff; }
+  62.5% { color: #00e07a; }
+  75% { color: #ff3b6b; }
+  87.5% { color: #2b6bff; }
+}
+
+
+/* What the work's mockups sit on: a light grey with a fine dotted grid */
+/* The homepage reel: each project comes up from below as the last sinks
+   back, and the bar under it fills while it shows */
+.reel-in {
+  animation: reel-in 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.reel-out {
+  animation: reel-out 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.reel-fill {
+  animation: reel-fill linear both;
+}
+@keyframes reel-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes reel-out {
+  to {
+    transform: translateY(-10%) scale(0.94);
+    opacity: 0.4;
+  }
+}
+@keyframes reel-fill {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+.cover-ground {
+  background-color: #f7f7f7;
+}

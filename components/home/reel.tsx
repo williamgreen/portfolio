@@ -1,0 +1,189 @@
+"use client"
+
+import { useEffect, useRef, useState } from "react"
+import Link from "next/link"
+import type { ArtItem } from "@/components/work/cover-art"
+import { usePrefersReducedMotion } from "@/lib/use-reduced-motion"
+import { cn } from "@/lib/utils"
+
+// Where a project leads: a case study to its page here, an app to its own
+// site
+export const workHref = (item: ArtItem) =>
+  item.kind === "case-study" || !item.externalLink ? `/work/${item.slug}` : item.externalLink
+
+// How long each project shows before the next comes up
+const TURN_MS = 1700
+
+// The work, one project after another, quickly: each comes up from below as
+// the last sinks back. Over its top a bar for each, the current one filling
+// as it shows (the bar's own animation turns the reel, so pausing it pauses
+// the reel). Pointing at the reel holds it there and plays it if it moves.
+export default function Reel({ items, className }: { items: ArtItem[]; className?: string }) {
+  const reduced = usePrefersReducedMotion()
+  const ref = useRef<HTMLDivElement>(null)
+  const [turn, setTurn] = useState(0)
+  // The one before, sinking back, while the current one comes up
+  const [prev, setPrev] = useState<number | null>(null)
+  const [hovered, setHovered] = useState(false)
+  const [onScreen, setOnScreen] = useState(false)
+
+  const turnRef = useRef(0)
+  const show = (i: number) => {
+    if (i === turnRef.current) return
+    setPrev(turnRef.current)
+    setTurn(i)
+    turnRef.current = i
+  }
+
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const io = new IntersectionObserver(([e]) => setOnScreen(e.isIntersecting), { threshold: 0.25 })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+
+  const holding = hovered
+  const paused = reduced || !onScreen || holding
+  const current = items[turn]
+  if (!current) return null
+  const out = /^https?:/.test(workHref(current))
+
+  return (
+    <div ref={ref} className={cn("relative", className)}>
+      <Link
+        href={workHref(current)}
+        {...(out ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+        aria-label={`${current.title}: ${current.subtitle}`}
+        onPointerEnter={(e) => e.pointerType === "mouse" && setHovered(true)}
+        onPointerLeave={() => setHovered(false)}
+        className="group block rounded-[10px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      >
+        <div className="relative aspect-video select-none overflow-hidden rounded-[10px] cover-ground shadow-[0_1px_2px_rgb(0_0_0/0.03),0_8px_20px_-12px_rgb(0_0_0/0.14)] [isolation:isolate]">
+          {items.map((it, i) => (
+            <Slide
+              key={it.slug}
+              item={it}
+              state={i === turn ? "in" : i === prev ? "out" : "off"}
+              // A turn's slide comes up from below; the first, and any with
+              // reduced motion, just appears
+              animate={!reduced && prev !== null}
+              playing={i === turn && hovered && !reduced}
+            />
+          ))}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-10 rounded-[10px] shadow-[inset_0_0_0_1px_rgb(0_0_0/0.07)]"
+          />
+        </div>
+      </Link>
+
+      {/* A bar for each project, floating over the top of the reel like a
+          story's; the current one fills as it shows. Held on one (pointing
+          at the reel), only that one is filled, so it's clear which it is */}
+      <div className="absolute inset-x-0 top-0 z-20 flex px-2 pt-0.5" role="group" aria-label="Projects">
+        {items.map((it, i) => (
+          <button
+            key={it.slug}
+            type="button"
+            onClick={() => show(i)}
+            onPointerEnter={(e) => e.pointerType === "mouse" && setHovered(true)}
+            onPointerLeave={() => setHovered(false)}
+            aria-label={`Show ${it.title}`}
+            aria-current={i === turn}
+            className="group/bar flex-1 px-0.5 py-1"
+          >
+            <span className="relative block h-[2px] overflow-hidden rounded-full bg-black/[0.08] transition-colors group-hover/bar:bg-black/[0.16]">
+              <span
+                // Remounted each turn so the fill starts over
+                key={i === turn ? `on-${turn}-${prev}-${holding}` : "off"}
+                onAnimationEnd={() => show((turn + 1) % items.length)}
+                className={cn(
+                  "absolute inset-y-0 left-0 rounded-full bg-black/70",
+                  i !== turn && (i < turn && !holding ? "w-full opacity-30" : "w-0"),
+                  i === turn && (reduced || holding ? "w-full" : "reel-fill"),
+                )}
+                style={
+                  i === turn && !reduced && !holding
+                    ? { animationDuration: `${TURN_MS}ms`, animationPlayState: paused ? "paused" : "running" }
+                    : undefined
+                }
+              />
+            </span>
+          </button>
+        ))}
+      </div>
+
+      {/* What's showing, for screen readers; the reel itself shows it */}
+      <p className="sr-only" aria-live="polite">
+        {current.title}: {current.subtitle}
+      </p>
+    </div>
+  )
+}
+
+function Slide({
+  item,
+  state,
+  animate,
+  playing,
+}: {
+  item: ArtItem
+  state: "in" | "out" | "off"
+  animate: boolean
+  playing: boolean
+}) {
+  const still = item.reel ?? item.preview
+  const video = item.reelVideo
+  const vref = useRef<HTMLVideoElement>(null)
+  const [shown, setShown] = useState(false)
+
+  useEffect(() => {
+    const v = vref.current
+    if (!v) return
+    if (playing) {
+      v.currentTime = 0
+      v.play().catch(() => {})
+    } else {
+      v.pause()
+      setShown(false)
+    }
+  }, [playing])
+
+  return (
+    <div
+      aria-hidden="true"
+      className={cn(
+        "absolute inset-0 cover-ground",
+        state === "in" && "z-[2]",
+        state === "out" && "z-[1]",
+        state === "off" && "invisible",
+        animate && state === "in" && "reel-in",
+        animate && state === "out" && "reel-out",
+      )}
+    >
+      {still && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={still} alt="" draggable={false} decoding="async" className="absolute inset-0 h-full w-full translate-y-1.5 object-cover" />
+      )}
+      {video && state !== "off" && (
+        <video
+          ref={vref}
+          muted
+          loop
+          playsInline
+          preload="none"
+          onPlaying={() => setShown(true)}
+          className={cn(
+            "absolute inset-0 h-full w-full translate-y-1.5 object-cover transition-opacity duration-200",
+            shown && playing ? "opacity-100" : "opacity-0",
+          )}
+        >
+          {video.map((src) => (
+            <source key={src} src={src} type={src.endsWith(".webm") ? "video/webm" : "video/mp4"} />
+          ))}
+        </video>
+      )}
+    </div>
+  )
+}
