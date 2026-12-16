@@ -199,6 +199,18 @@
     animation-delay: calc(var(--i) * -180ms);
   }
 }
+/* "Designer" in the header: pointed at, three more r's pop on one after
+   another, as if typed; they all go at once when the pointer leaves. Only
+   see-through until then, so nothing moves */
+.rrr span span {
+  opacity: 0;
+}
+@media (hover: hover) {
+  .rrr:hover span span {
+    opacity: 1;
+    transition: opacity 0s calc(var(--i) * 90ms + 60ms);
+  }
+}
 @keyframes dot-flash {
   0% { color: #00d5ff; }
   12.5% { color: #ff2bd6; }
@@ -441,14 +453,16 @@
    starts to come in, and goes once it has faded right out */
 .glass-on-hover {
   transition:
-    opacity 300ms ease-out,
-    filter 300ms ease-out,
-    backdrop-filter 0s linear 300ms,
-    -webkit-backdrop-filter 0s linear 300ms;
+    opacity 140ms cubic-bezier(0.2, 0, 0, 1),
+    filter 140ms cubic-bezier(0.2, 0, 0, 1),
+    backdrop-filter 0s linear 140ms,
+    -webkit-backdrop-filter 0s linear 140ms;
   transition-behavior: allow-discrete;
 }
+/* Quick to come in, quicker still to go */
 .group:hover .glass-on-hover,
 .group:focus-visible .glass-on-hover {
+  transition-duration: 180ms, 180ms, 0s, 0s;
   transition-delay: 0s;
 }
 @media (hover: hover) {
