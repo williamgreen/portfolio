@@ -21,7 +21,7 @@ export const metadata: Metadata = {
     default: "Will Green · Designer",
   },
   description:
-    "Software designer based in Bristol, UK.",
+    "Designer",
   generator: "Next.js",
   icons: {
     icon: [
