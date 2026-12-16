@@ -1,0 +1,101 @@
+<!doctype html>
+<!-- GetGround's dashboard, rebuilt from its cover video (getground-cover.mp4)
+     so the reel can show the whole page sharp. Rendered by make-reel.py. -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { width: 1180px; height: 820px; font-family: Inter, sans-serif; background: #fff; color: #173f4a; display: flex; overflow: hidden; -webkit-font-smoothing: antialiased; }
+  .side { width: 76px; flex: none; background: radial-gradient(120% 60% at 30% 10%, #2f6472 0%, #24525e 45%, #1f4954 100%); display: flex; flex-direction: column; align-items: center; padding-top: 18px; gap: 10px; }
+  .tile { width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; background: rgba(255,255,255,.08); color: #dfeef0; }
+  .tile.on { background: #102a31; }
+  .tile svg { width: 22px; height: 22px; }
+  .side .logo { width: 48px; height: 48px; display: grid; place-items: center; margin-bottom: 8px; }
+  .side .foot { margin-top: auto; margin-bottom: 16px; display: flex; flex-direction: column; gap: 10px; }
+  main { flex: 1; padding: 34px 36px; min-width: 0; }
+  h1 { font-size: 34px; font-weight: 700; letter-spacing: -.01em; color: #173f4a; }
+  .box { border: 1px solid #e3e8ea; border-radius: 8px; margin-top: 22px; overflow: hidden; }
+  .box h2 { font-size: 16px; font-weight: 600; background: #f7f8f8; padding: 16px 20px; border-bottom: 1px solid #e3e8ea; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); padding: 22px 0; }
+  .stat { padding: 0 24px; border-left: 1px solid #e3e8ea; }
+  .stat:first-child { border-left: 0; }
+  .k { font-size: 13px; color: #34515a; display: flex; align-items: center; gap: 6px; }
+  .n { font-size: 34px; font-weight: 700; letter-spacing: -.01em; margin-top: 6px; color: #173f4a; }
+  .n small { font-size: 20px; font-weight: 700; }
+  h3 { font-size: 18px; font-weight: 600; margin-top: 28px; }
+  .props { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 14px; }
+  .prop { border: 1px solid #e3e8ea; border-radius: 6px; box-shadow: 0 1px 3px rgba(23,63,74,.06); }
+  .prop header { display: flex; align-items: center; gap: 10px; padding: 16px 18px; border-bottom: 1px solid #e3e8ea; font-size: 17px; font-weight: 600; }
+  .prop header .chev { margin-left: auto; }
+  .prop header svg { width: 22px; height: 22px; }
+  .pr { padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; }
+  .pr + .pr { border-top: 1px solid #e3e8ea; margin: 0 18px; padding: 14px 0; }
+  .pr .n { font-size: 30px; margin-top: 4px; }
+  .pill { border-radius: 4px; padding: 8px 10px; }
+  .pill .n { font-size: 26px; }
+  .sgd { background: #e8f3f8; }
+  .due { background: #fdeceb; } .due .k, .due .n { color: #c0392b; }
+  .flag { width: 14px; height: 14px; border-radius: 50%; background: linear-gradient(#e2363f 50%, #fff 50%); box-shadow: 0 0 0 1px #eee; }
+  .tips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 22px; }
+  .tip { border-left: 4px solid var(--c); background: var(--b); border-radius: 4px; padding: 16px 18px; }
+  .tip h5 { font-size: 14px; font-weight: 600; }
+  .tip p { font-size: 12px; line-height: 1.5; color: #34515a; margin-top: 6px; }
+  .tip span { display: inline-block; margin-top: 12px; border: 1px solid #173f4a; border-radius: 4px; padding: 6px 14px; font-size: 12px; font-weight: 500; background: #fff; }
+</style>
+</head>
+<body>
+  <nav class="side">
+    <div class="logo"><svg width="34" height="34" viewBox="0 0 34 34"><path d="M17 3a14 14 0 0 1 14 14v12L17 17 3 29V17A14 14 0 0 1 17 3z" fill="#fff"/></svg></div>
+    <div class="tile on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 17a9 9 0 0 1 12-8.5M20 17a9 9 0 0 0-1-4M12 17l6-7"/></svg></div>
+    <div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 11 12 4l9 7M5 10v10h5v-6h4v6h5V10"/></svg></div>
+    <div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+    <div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></div>
+    <div class="foot">
+      <div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6M12 17h.01"/></svg></div>
+      <div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18.5c1.5-2 3.4-3 5.5-3s4 1 5.5 3"/></svg></div>
+      <div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/></svg></div>
+    </div>
+  </nav>
+  <main>
+    <h1>Welcome back, Rhys</h1>
+    <section class="box">
+      <h2>Overview</h2>
+      <div class="stats">
+        <div class="stat"><div class="k">Current portfolio value</div><div class="n">£2.375<small>mn</small></div></div>
+        <div class="stat"><div class="k">Monthly rental income</div><div class="n">£14.3<small>k</small></div></div>
+        <div class="stat"><div class="k">Gross yield ⓘ</div><div class="n">6.30%</div></div>
+      </div>
+    </section>
+    <h3>Properties (13)</h3>
+    <div class="props">
+      <div class="prop">
+        <header><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11 12 4l9 7M5 10v10h5v-6h4v6h5V10"/></svg>18 Albert Close<span class="chev">›</span></header>
+        <div class="pr"><div><div class="k">Monthly rental income</div><div class="n">£1.7<small>k</small></div></div><svg class="sp" width="90" height="34"></svg></div>
+        <div class="pr"><div><div class="k">Account balance</div><div class="n">£114<small>.60</small></div></div><div class="pill sgd"><div class="k"><span class="flag"></span>SGD balance ⓘ</div><div class="n">$520<small>.00</small></div></div></div>
+      </div>
+      <div class="prop">
+        <header><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>49 Iffley Road<span class="chev">›</span></header>
+        <div class="pr"><div><div class="k">Monthly rental income</div><div class="n">£1.8<small>k</small></div></div><svg class="sp" width="90" height="34"></svg></div>
+        <div class="pr"><div><div class="k">Account balance</div><div class="n">£0<small>.50</small></div></div><div class="pill due"><div class="k">Overdue fees ⚠</div><div class="n">-£48<small>.00</small></div></div></div>
+      </div>
+      <div class="prop">
+        <header><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>35 St James Road<span class="chev">›</span></header>
+        <div class="pr"><div><div class="k">Monthly rental income</div><div class="n">£1.775<small>k</small></div></div><svg class="sp" width="90" height="34"></svg></div>
+        <div class="pr"><div><div class="k">Account balance</div><div class="n">£2,612<small>.40</small></div></div></div>
+      </div>
+    </div>
+    <div class="tips">
+      <div class="tip" style="--c:#2c6d8a;--b:#eaf3f7"><h5>Deposit 21 currencies from around the world</h5><p>You can deposit 21 currencies from a bank account anywhere in the world in to your company account.</p><span>Supported currencies</span></div>
+      <div class="tip" style="--c:#6f9a5c;--b:#eff4ec"><h5>Exchange at competitive rates</h5><p>You can save yourself a step by sending us your native currency and exchanging it with us at a competitive rate.</p><span>Compare rates</span></div>
+    </div>
+  </main>
+<script>
+  document.querySelectorAll(".sp").forEach((el, j) => {
+    const pts = [[0, 30], [22, 18], [40, 22], [60, 12], [90, 6 + j * 2]];
+    const d = pts.map((p, i) => (i ? "L" : "M") + p.join(" ")).join(" ");
+    el.innerHTML = `<defs><linearGradient id="s${j}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c6d8a" stop-opacity=".35"/><stop offset="1" stop-color="#2c6d8a" stop-opacity="0"/></linearGradient></defs><path d="${d} L90 34 L0 34Z" fill="url(#s${j})"/><path d="${d}" fill="none" stroke="#173f4a" stroke-width="1.5"/>`;
+  });
+</script>
+</body>
+</html>

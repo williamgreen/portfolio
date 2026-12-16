@@ -1,51 +1,25 @@
-import { Metadata } from "next";
-import BottomNavigation from "@/components/bottom-navigation";
-import Breadcrumb from "@/components/breadcrumb";
-import Footer from "@/components/footer";
-import AnimateOnScroll from "@/components/animate-on-scroll";
-import WorkCard from "@/components/work-card";
-import { getWorkItems } from "@/lib/work";
+import { Metadata } from "next"
+import PageShell from "@/components/site/page-shell"
+import PageTitle from "@/components/site/page-title"
+import WorkCard from "@/components/work/work-card"
+import { getCaseStudies } from "@/lib/work"
 
 export const metadata: Metadata = {
-  title: "Work",
-};
+  title: "Case studies",
+}
 
+// The work with a write-up here
 export default async function WorkPage() {
-  const workItems = await getWorkItems();
+  const caseStudies = await getCaseStudies()
 
   return (
-    <div className="min-h-screen bg-background text-foreground pb-24">
-      <div className="max-w-2xl mx-auto px-6 py-12">
-        {/* Breadcrumb */}
-        <AnimateOnScroll loadOnMount={true}>
-          <Breadcrumb
-            items={[{ label: "Home", href: "/" }, { label: "Work" }]}
-          />
-        </AnimateOnScroll>
-
-        {/* Header */}
-        <AnimateOnScroll loadOnMount={true}>
-          <div className="mb-8">
-            <h1 className="font-medium">A few bits of my work</h1>
-          </div>
-        </AnimateOnScroll>
-
-        {/* Work Grid */}
-        <AnimateOnScroll loadOnMount={true}>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-12">
-            {workItems.map((item) => (
-              <WorkCard key={item.slug} item={item} />
-            ))}
-          </div>
-        </AnimateOnScroll>
-
-        {/* Footer */}
-        <AnimateOnScroll loadOnMount={true}>
-          <Footer />
-        </AnimateOnScroll>
+    <PageShell>
+      <PageTitle title="Case studies">A closer look at some of the products I&apos;ve worked on.</PageTitle>
+      <div className="reveal mt-10 grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 [--i:2]">
+        {caseStudies.map(({ body: _body, ...item }, i) => (
+          <WorkCard key={item.slug} item={item} priority={i < 2} />
+        ))}
       </div>
-
-      <BottomNavigation />
-    </div>
-  );
+    </PageShell>
+  )
 }

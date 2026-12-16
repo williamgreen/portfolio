@@ -12,7 +12,7 @@ export default function MarkdownContent({ content }: MarkdownContentProps) {
   if (!content) return null
 
   return (
-    <div className="text-muted-foreground leading-relaxed">
+    <div className="text-muted-foreground">
       <ReactMarkdown
         components={{
           p: ({ children }) => <p className="mb-4">{children}</p>,
@@ -29,7 +29,7 @@ export default function MarkdownContent({ content }: MarkdownContentProps) {
           a: ({ href, children }) => (
             <Link
               href={href || "#"}
-              className="text-foreground font-medium underline hover:no-underline"
+              className="link"
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -40,7 +40,7 @@ export default function MarkdownContent({ content }: MarkdownContentProps) {
             if (!src || typeof src !== "string") return null
             return (
               <div className="my-8">
-                <Image src={src} alt={alt || ""} width={1200} height={800} className="rounded-lg w-full h-auto" />
+                <Image src={src} alt={alt || ""} width={1200} height={800} className="w-full h-auto rounded-2xl bg-neutral-100" />
               </div>
             )
           },

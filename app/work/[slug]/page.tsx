@@ -1,164 +1,70 @@
-import Image from "next/image";
-import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
-import { Metadata } from "next";
-import { Button } from "@/components/ui/button";
-import BottomNavigation from "@/components/bottom-navigation";
-import Breadcrumb from "@/components/breadcrumb";
-import Footer from "@/components/footer";
-import AnimateOnScroll from "@/components/animate-on-scroll";
-import MarkdownContent from "@/components/markdown-content";
-import WorkCard from "@/components/work-card";
-import { getWorkItem, getWorkItems } from "@/lib/work";
-import { notFound } from "next/navigation";
+import Link from "next/link"
+import { Metadata } from "next"
+import { notFound } from "next/navigation"
+import PageShell from "@/components/site/page-shell"
+import PageTitle from "@/components/site/page-title"
+import Section from "@/components/site/section"
+import MarkdownContent from "@/components/markdown-content"
+import WorkCard from "@/components/work/work-card"
+import CoverOnScreen from "@/components/work/cover-on-screen"
+import { getCaseStudies, getWorkItem, getWorkItems } from "@/lib/work"
 
 export async function generateStaticParams() {
-  const workItems = await getWorkItems();
-  return workItems
-    .filter((item) => !item.externalLink)
-    .map((item) => ({
-      slug: item.slug,
-    }));
+  const workItems = await getWorkItems()
+  return workItems.filter((item) => !item.externalLink).map((item) => ({ slug: item.slug }))
 }
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}): Promise<Metadata> {
-  const { slug } = await params;
-  const workItem = await getWorkItem(slug);
-
-  if (!workItem) {
-    return {
-      title: "Work",
-    };
-  }
-
-  return {
-    title: workItem.company,
-  };
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params
+  const workItem = await getWorkItem(slug)
+  return { title: workItem ? workItem.company : "Work" }
 }
 
-export default async function WorkItemPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
-  const { slug } = await params;
-  const work = await getWorkItem(slug);
-  const allWorkItems = await getWorkItems();
+export default async function WorkItemPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params
+  const work = await getWorkItem(slug)
+  if (!work) notFound()
 
-  if (!work) {
-    notFound();
-  }
-
-  // Get other work items (excluding current one) for "More work" section
-  const otherWorkItems = allWorkItems
-    .filter((item) => item.slug !== slug)
-    .slice(0, 2);
+  // The other case studies, for the foot of the page
+  const others = (await getCaseStudies()).filter((item) => item.slug !== slug).slice(0, 2)
 
   return (
-    <div className="min-h-screen bg-background text-foreground pb-24">
-      <div className="max-w-2xl mx-auto px-6 py-12">
-        {/* Breadcrumb */}
-        <AnimateOnScroll loadOnMount={true}>
-          <Breadcrumb
-            items={[
-              { label: "Home", href: "/" },
-              { label: "Work", href: "/work" },
-              { label: work.title },
-            ]}
-          />
-        </AnimateOnScroll>
+    <PageShell>
+      <PageTitle title={work.title}>
+        <p>
+          {work.subtitle.replace(/\.$/, "")}
+          {work.websiteLink && (
+            <>
+              <span className="px-1.5">·</span>
+              <Link href={work.websiteLink} target="_blank" rel="noopener noreferrer" className="link-quiet">
+                Website ↗
+              </Link>
+            </>
+          )}
+        </p>
+      </PageTitle>
 
-        {/* Header */}
-        <AnimateOnScroll loadOnMount={true}>
-          <div className="mb-8">
-            <h1 className="font-medium">{work.title}</h1>
-            <p className="text-muted-foreground">{work.subtitle}</p>
-          </div>
-        </AnimateOnScroll>
-
-        {/* Details Grid */}
-        <AnimateOnScroll loadOnMount={true}>
-          <dl
-            className="grid gap-x-6 gap-y-2 mb-8 text-sm"
-            style={{ gridTemplateColumns: "auto 1fr" }}
-          >
-            <dt className="text-muted-foreground">Company</dt>
-            <dd>{work.company}</dd>
-
-            <dt className="text-muted-foreground">Year</dt>
-            <dd className="tabular-nums">{work.year}</dd>
-          </dl>
-        </AnimateOnScroll>
-
-        {/* Website Button */}
-        {work.websiteLink && (
-          <AnimateOnScroll loadOnMount={true}>
-            <Link
-              href={work.websiteLink}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <Button variant="outline" className="mb-12 bg-transparent">
-                Website
-                <ArrowUpRight className="w-4 h-4 -ml-1 align-middle" />
-              </Button>
-            </Link>
-          </AnimateOnScroll>
-        )}
-
-        {/* Cover Image */}
-        {work.coverImage && (
-          <AnimateOnScroll loadOnMount={true}>
-            <div className="mb-12 rounded-2xl overflow-hidden bg-muted/50">
-              <Image
-                src={work.coverImage.src}
-                alt={work.coverImage.alt || work.title}
-                width={work.coverImage.width}
-                height={work.coverImage.height}
-                className="w-full h-auto"
-              />
-            </div>
-          </AnimateOnScroll>
-        )}
-
-        {/* Body Content */}
-        <AnimateOnScroll loadOnMount={true}>
-          <div className="mb-16">
-            {work.body ? (
-              <MarkdownContent content={work.body} />
-            ) : (
-              <p className="text-muted-foreground">
-                No content available for this work item.
-              </p>
-            )}
-          </div>
-        </AnimateOnScroll>
-
-        {/* More work section */}
-        {otherWorkItems.length > 0 && (
-          <AnimateOnScroll loadOnMount={true}>
-            <section className="mb-16">
-              <h2 className="font-medium mb-4">More work</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {otherWorkItems.map((item) => (
-                  <WorkCard key={item.slug} item={item} showFeatured />
-                ))}
-              </div>
-            </section>
-          </AnimateOnScroll>
-        )}
-
-        {/* Footer */}
-        <AnimateOnScroll loadOnMount={true}>
-          <Footer />
-        </AnimateOnScroll>
+      <div className="reveal mt-10 [--i:2]">
+        <CoverOnScreen item={work} />
       </div>
 
-      <BottomNavigation />
-    </div>
-  );
+      <div className="reveal mt-10 max-w-[560px] [--i:3]">
+        {work.body ? (
+          <MarkdownContent content={work.body} />
+        ) : (
+          <p className="text-muted-foreground">More on this soon.</p>
+        )}
+      </div>
+
+      {others.length > 0 && (
+        <Section label="More case studies" className="mt-16">
+          <div className="grid grid-cols-1 gap-x-6 gap-y-8 px-1.5 sm:grid-cols-2">
+            {others.map(({ body: _body, ...item }) => (
+              <WorkCard key={item.slug} item={item} />
+            ))}
+          </div>
+        </Section>
+      )}
+    </PageShell>
+  )
 }

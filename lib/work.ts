@@ -4,6 +4,11 @@ import matter from "gray-matter"
 
 const WORK_DIR = path.join(process.cwd(), "content/work")
 
+// The path, if there's a file there in public/
+function publicFile(src: string) {
+  return fs.existsSync(path.join(process.cwd(), "public", src)) ? src : undefined
+}
+
 export interface WorkCoverImage {
   src: string
   alt: string
@@ -11,12 +16,22 @@ export interface WorkCoverImage {
   height: number
 }
 
+// What sort of thing it is, which decides what its card leads to: an app
+// links out to its site, a case study to its page here, and an icon pack to
+// its (free) download
+export type WorkKind = "app" | "case-study" | "icons"
+
 export interface WorkItem {
   slug: string
+  kind: WorkKind
   title: string
   subtitle: string
   company: string
   year: string
+  // Place in the homepage deck (lowest first); items without one go last
+  deck?: number
+  // Shown on downloads, e.g. "Free"
+  price?: string
   websiteLink?: string
   externalLink?: string
   featured?: boolean
@@ -25,15 +40,79 @@ export interface WorkItem {
   coverImage?: WorkCoverImage
   coverVideo?: string[]
   coverPoster?: string
+  // The preview: the work in a light browser window or phone on a soft grey,
+  // all drawn alike (by scripts/make-previews.py), and its video if it moves
+  preview?: string
+  previewVideo?: string[]
+  // The homepage reel's slide: 16:9, the bare page or a row of bare screens
+  // on the same grey (by scripts/make-reel.py), and its video if it moves,
+  // played while the reel is held on it
+  reel?: string
+  reelVideo?: string[]
   coverBleed?: boolean
+  // The portrait card used by the lab's decks (see scripts/make-work-art.py)
+  card?: WorkCardArt
+  // The landscape card the homepage lays on its board
+  board?: WorkBoardArt
+  // Icon packs only: the app the icons are for, as its name reads on a home
+  // screen, and the pack's icon
+  appName?: string
+  icon?: string
   body: string
 }
 
+// A card on the homepage board: 4:3, the same plain grey as every card, with
+// the work on it as bare screens and UI, as on ch.sh's index
+export interface WorkBoardArt {
+  // How the work sits on the grey: "phone" is one bare screen, centred and
+  // running off the bottom; "screens" is several screens side by side; "full"
+  // is art made at 4:3 with the grey already in it (by
+  // scripts/make-work-art.py --format board)
+  layout: "phone" | "screens" | "full"
+  // The still, shown until the card plays: the finished state of the video,
+  // or the first screen
+  image: string
+  // "screens" only: the screens after the first, left to right
+  screens?: string[]
+  // First frame of the video
+  poster?: string
+  video?: string[]
+  // Where in the video (seconds) the still was taken, so playing starts
+  // from the same picture
+  stillAt?: number
+  // The stretch of the video (seconds, from and to) that shows the still's
+  // picture, if most of it doesn't (Macro's count): stopped outside it, the
+  // card fades from where it got to (see BoardVideo)
+  rest?: [number, number]
+  // "full" only: the same art made for the dark theme, its grey a dark one
+  dark?: { image: string; video?: string[] }
+}
+
+export interface WorkCardArt {
+  // How the art sits on the card's plain background: "phone" is a bare
+  // screen that runs off the bottom, "full" fills the whole card (art made at
+  // 4:5 with the background in it), "icon" is an app icon in the middle
+  layout: "phone" | "full" | "icon"
+  // Finished still
+  image: string
+  // First frame of the video, shown until it plays
+  poster?: string
+  video?: string[]
+  // Where in the video (seconds) the still was taken, so playing starts
+  // from the same picture
+  stillAt?: number
+  // More screens that take turns after the still while the card is open
+  screens?: string[]
+}
+
 type WorkFrontmatter = {
+  kind?: WorkKind
   title: string
   subtitle?: string
   company: string
-  year: string | number
+  year?: string | number
+  deck?: number
+  price?: string
   website?: string
   link?: string
   featured?: boolean
@@ -44,6 +123,23 @@ type WorkFrontmatter = {
   coverPoster?: string
   coverBleed?: boolean
   coverAlt?: string
+  card?: string
+  cardLayout?: WorkCardArt["layout"]
+  cardPoster?: string
+  cardStillAt?: number
+  cardVideo?: string | string[]
+  cardScreens?: string[]
+  board?: string
+  boardLayout?: WorkBoardArt["layout"]
+  boardScreens?: string[]
+  boardPoster?: string
+  boardStillAt?: number
+  boardRest?: [number, number]
+  boardVideo?: string | string[]
+  boardDark?: string
+  boardDarkVideo?: string | string[]
+  appName?: string
+  icon?: string
 }
 
 function getPngSize(filePath: string): { width: number; height: number } {
@@ -83,10 +179,13 @@ function parseWorkFile(filename: string): WorkItem {
 
   return {
     slug,
+    kind: frontmatter.kind ?? (frontmatter.link ? "app" : "case-study"),
     title: frontmatter.title,
     subtitle: frontmatter.subtitle || "",
     company: frontmatter.company,
-    year: String(frontmatter.year),
+    year: frontmatter.year === undefined ? "" : String(frontmatter.year),
+    deck: typeof frontmatter.deck === "number" ? frontmatter.deck : undefined,
+    price: frontmatter.price,
     websiteLink: frontmatter.website,
     externalLink: frontmatter.link,
     featured: Boolean(frontmatter.featured),
@@ -95,9 +194,51 @@ function parseWorkFile(filename: string): WorkItem {
     coverImage: resolveCover(frontmatter.cover, frontmatter.coverAlt, frontmatter.title),
     coverVideo: frontmatter.coverVideo ? [frontmatter.coverVideo].flat() : undefined,
     coverPoster: frontmatter.coverPoster,
+    preview: publicFile(`/images/work/${slug}-preview.jpg`),
+    previewVideo: publicFile(`/images/work/${slug}-preview.mp4`)
+      ? [`/images/work/${slug}-preview.mp4`, `/images/work/${slug}-preview.webm`]
+      : undefined,
+    reel: publicFile(`/images/work/${slug}-reel.jpg`),
+    reelVideo: publicFile(`/images/work/${slug}-reel.mp4`)
+      ? [`/images/work/${slug}-reel.mp4`, `/images/work/${slug}-reel.webm`]
+      : undefined,
     coverBleed: Boolean(frontmatter.coverBleed),
+    card: frontmatter.card
+      ? {
+          layout: frontmatter.cardLayout ?? "full",
+          image: frontmatter.card,
+          poster: frontmatter.cardPoster,
+          stillAt: frontmatter.cardStillAt,
+          video: frontmatter.cardVideo ? [frontmatter.cardVideo].flat() : undefined,
+          screens: frontmatter.cardScreens,
+        }
+      : undefined,
+    board: frontmatter.board
+      ? {
+          layout: frontmatter.boardLayout ?? "full",
+          image: frontmatter.board,
+          screens: frontmatter.boardScreens,
+          poster: frontmatter.boardPoster,
+          stillAt: frontmatter.boardStillAt,
+          rest: frontmatter.boardRest,
+          video: frontmatter.boardVideo ? [frontmatter.boardVideo].flat() : undefined,
+          dark: frontmatter.boardDark
+            ? {
+                image: frontmatter.boardDark,
+                video: frontmatter.boardDarkVideo ? [frontmatter.boardDarkVideo].flat() : undefined,
+              }
+            : undefined,
+        }
+      : undefined,
+    appName: frontmatter.appName,
+    icon: frontmatter.icon,
     body: content.trim(),
   }
+}
+
+// Lowest deck number first, then anything without one
+function byDeck(a: WorkItem, b: WorkItem) {
+  return (a.deck ?? Number.MAX_SAFE_INTEGER) - (b.deck ?? Number.MAX_SAFE_INTEGER)
 }
 
 function sortWorkItems(items: WorkItem[]): WorkItem[] {
@@ -118,6 +259,30 @@ export async function getWorkItems(): Promise<WorkItem[]> {
 
   const files = fs.readdirSync(WORK_DIR).filter((file) => file.endsWith(".md"))
   return sortWorkItems(files.map(parseWorkFile))
+}
+
+// Everything with a card, in the order the lab's decks deal it
+export async function getDeckItems(): Promise<WorkItem[]> {
+  const items = (await getWorkItems()).filter((item) => item.card)
+  return items.sort(byDeck)
+}
+
+// The work laid out on the homepage board (the apps and case studies, not
+// the icon packs), in the same order as the decks. The board's layouts place
+// the cards by this order.
+export async function getBoardItems(): Promise<WorkItem[]> {
+  const items = (await getWorkItems()).filter((item) => item.board)
+  return items.sort(byDeck)
+}
+
+// The free icon packs, shown under the board as app icons
+export async function getIconPacks(): Promise<WorkItem[]> {
+  const items = (await getWorkItems()).filter((item) => item.kind === "icons" && item.icon)
+  return items.sort(byDeck)
+}
+
+export async function getCaseStudies(): Promise<WorkItem[]> {
+  return (await getWorkItems()).filter((item) => item.kind === "case-study")
 }
 
 export async function getWorkItem(slug: string): Promise<WorkItem | null> {
