@@ -1,16 +1,24 @@
 import Link from "next/link"
 import Toolbar from "./toolbar"
 
-// The name and what I do
+const NAME = "Will Green"
+
+// The name and what I do. Pointed at, each letter of the name flashes
+// through bright colours on its own (see .name-flash), like the footer's mark
 export function Name() {
   return (
     <div>
       {/* Only the name links home */}
       <Link
         href="/"
-        className="-m-1 block w-fit rounded-md p-1 text-sm font-semibold leading-5 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        aria-label={NAME}
+        className="name-flash -m-1 block w-fit rounded-md p-1 text-sm font-semibold leading-5 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        Will Green
+        {[...NAME].map((c, i) => (
+          <span key={i} aria-hidden="true" style={{ "--i": i } as React.CSSProperties}>
+            {c}
+          </span>
+        ))}
       </Link>
       <p className="leading-5 text-muted-foreground">Designer</p>
     </div>
