@@ -79,8 +79,8 @@ export default function Reel({ items, className }: { items: ArtItem[]; className
       </Link>
 
       {/* A bar for each project, floating over the top of the reel like a
-          story's; the current one fills as it shows. Held on one (pointing
-          at the reel), only that one is filled, so it's clear which it is */}
+          story's; the current one fills as it shows. Pointing at the reel
+          pauses the fill where it is, and leaving it carries on from there */}
       <div className="absolute inset-x-0 top-0 z-20 flex px-2 pt-0.5" role="group" aria-label="Projects">
         {items.map((it, i) => (
           <button
@@ -96,15 +96,15 @@ export default function Reel({ items, className }: { items: ArtItem[]; className
             <span className="relative block h-[2px] overflow-hidden rounded-full bg-black/[0.08] transition-colors group-hover/bar:bg-black/[0.16]">
               <span
                 // Remounted each turn so the fill starts over
-                key={i === turn ? `on-${turn}-${prev}-${holding}` : "off"}
+                key={i === turn ? `on-${turn}-${prev}` : "off"}
                 onAnimationEnd={() => show((turn + 1) % items.length)}
                 className={cn(
                   "absolute inset-y-0 left-0 rounded-full bg-black/70",
-                  i !== turn && (i < turn && !holding ? "w-full opacity-30" : "w-0"),
-                  i === turn && (reduced || holding ? "w-full" : "reel-fill"),
+                  i !== turn && (i < turn ? "w-full opacity-30" : "w-0"),
+                  i === turn && (reduced ? "w-full" : "reel-fill"),
                 )}
                 style={
-                  i === turn && !reduced && !holding
+                  i === turn && !reduced
                     ? { animationDuration: `${TURN_MS}ms`, animationPlayState: paused ? "paused" : "running" }
                     : undefined
                 }
