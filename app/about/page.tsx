@@ -26,8 +26,7 @@ export default function AboutPage() {
           <Out href="https://vercel.com/">Vercel</Out>. Designed in <Out href="https://figma.com">Figma</Out>.
         </p>
         <p>
-          Set in <Out href="https://rsms.me/inter/">Inter</Out> by Rasmus Andersson. The layout owes a lot to{" "}
-          <Out href="">the reference</Out>&apos;s site.
+          Set in <Out href="https://rsms.me/inter/">Inter</Out> by Rasmus Andersson.
         </p>
         <p>The content on this site is copyrighted.</p>
       </div>
