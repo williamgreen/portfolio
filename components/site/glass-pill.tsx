@@ -92,6 +92,8 @@ export default function GlassPill({ children, className }: { children: React.Rea
           </filter>
         </svg>
       )}
+      {/* More light, for a hover to bring up (see .glass-wash) */}
+      <span aria-hidden="true" className="glass-wash" />
       {children}
     </span>
   )
