@@ -204,6 +204,62 @@
 }
 
 
+/* The tooltips (Tip, in components/site/toolbar.tsx), as Charles Shin's
+   come and go. Pointed at (or focused, or held up by the theme switch), one
+   is there at once and plays its way in, every time in full: up from 8px
+   below and from 95% as it fades in, 150ms. Let go, it fades and shrinks
+   back to 95% where it is, without dropping. Coming in is an animation and
+   going a transition, so neither cuts into the other: the shown state has
+   no transition of its own, as a transition would win over the animation */
+.tip {
+  opacity: 0;
+  transform: translateX(-50%) scale(0.95);
+  transform-origin: bottom center;
+  transition:
+    opacity 150ms ease,
+    transform 150ms ease;
+}
+@media (hover: hover) {
+  .group\/tip:hover .tip {
+    opacity: 1;
+    transform: translateX(-50%);
+    transition: none;
+    animation: tip-in 150ms ease;
+  }
+}
+.group\/tip:focus-visible .tip,
+.group\/tip[data-held] .tip {
+  opacity: 1;
+  transform: translateX(-50%);
+  transition: none;
+  animation: tip-in 150ms ease;
+}
+@keyframes tip-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(8px) scale(0.95);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tip {
+    animation: none !important;
+    transition: opacity 150ms ease !important;
+  }
+}
+
+/* The fade at the top of the window (app/layout.tsx): the page's own
+   colour, easing out to nothing, so it's gentle where it ends */
+.top-fade {
+  background: linear-gradient(
+    to bottom,
+    hsl(var(--background)) 0%,
+    hsl(var(--background) / 0.85) 25%,
+    hsl(var(--background) / 0.5) 55%,
+    hsl(var(--background) / 0.15) 82%,
+    hsl(var(--background) / 0) 100%
+  );
+}
+
 /* What the work's mockups sit on: a light grey with a fine dotted grid */
 /* The homepage reel: over its grey, each mock-up rises in from below as the
    last rises on out of the top (the -back ones, going back along the bars,

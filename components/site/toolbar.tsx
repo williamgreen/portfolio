@@ -16,21 +16,21 @@ const BUTTON = cn(
 const QUIET = "text-neutral-400 hover:text-neutral-600 dark:text-neutral-600 dark:hover:text-neutral-400"
 const HERE = "text-foreground"
 
-// A small grey label above a button (or anything in a group/tip), once it's
-// been pointed at a moment
+// A small grey label above a button (or anything in a group/tip) as soon as
+// it's pointed at, styled after Charles Shin's (ch.sh): a soft grey pill
+// 24px tall, the words small and medium weight, set a touch tight, and a
+// little rounded diamond for its point, 12px clear of what it's for. How it
+// comes and goes is in .tip
 export function Tip({ label }: { label: string }) {
   return (
     <span
       aria-hidden="true"
       className={cn(
-        "pointer-events-none absolute bottom-full left-1/2 mb-2 -translate-x-1/2 translate-y-0.5 scale-95 whitespace-nowrap rounded-md bg-neutral-200 px-1.5 text-[10px] leading-4 text-neutral-600 opacity-0",
-        "transition-[opacity,transform] duration-150 dark:bg-neutral-800 dark:text-neutral-400",
-        "[@media(hover:hover)]:group-hover/tip:translate-y-0 [@media(hover:hover)]:group-hover/tip:scale-100 [@media(hover:hover)]:group-hover/tip:opacity-100 [@media(hover:hover)]:group-hover/tip:delay-300",
-        "group-focus-visible/tip:translate-y-0 group-focus-visible/tip:scale-100 group-focus-visible/tip:opacity-100",
-        // Held up by its button (see ThemeToggle), at once
-        "group-data-[held]/tip:translate-y-0 group-data-[held]/tip:scale-100 group-data-[held]/tip:opacity-100",
-        // A little point, under the middle
-        "after:absolute after:left-1/2 after:top-full after:-ml-1 after:border-4 after:border-transparent after:border-t-neutral-200 dark:after:border-t-neutral-800",
+        "tip pointer-events-none absolute bottom-full left-1/2 isolate mb-3 whitespace-nowrap rounded-md bg-neutral-200 px-1.5 text-[10px] font-medium leading-6 tracking-[-0.016em] text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400",
+        // Its point: a 10px square with softened corners, turned to a
+        // diamond, centred 2px up from the bottom edge so its lower half
+        // shows under the middle, behind the words
+        "after:absolute after:-bottom-[3px] after:left-1/2 after:-z-10 after:h-2.5 after:w-2.5 after:-translate-x-1/2 after:rotate-45 after:rounded-[2px] after:bg-neutral-200 dark:after:bg-neutral-800",
       )}
     >
       {label}
@@ -134,7 +134,9 @@ function ThemeToggle() {
 // where there's room, where I am
 export default function Toolbar({ place, className }: { place?: React.ReactNode; className?: string }) {
   return (
-    <div className={cn("flex items-center justify-between gap-4", className)}>
+    // Over the fade at the top of the window, which the tooltips above
+    // these would otherwise come up under
+    <div className={cn("relative z-40 flex items-center justify-between gap-4", className)}>
       <nav aria-label="Site" className="-ml-1 flex items-center gap-2">
         <NavLink href="/" label="Work">
           <LayoutGrid strokeWidth={1.75} />

@@ -53,6 +53,11 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           {children}
+          {/* A short fade at the top of the window: what scrolls up goes out
+              softly rather than cut off at the edge. Shorter than the space
+              above everything at the top of the page, so it's only seen
+              over what's scrolled up there */}
+          <div aria-hidden="true" className="top-fade pointer-events-none fixed inset-x-0 top-0 z-30 h-6" />
           <ClickSpark />
         </ThemeProvider>
         <Analytics />
