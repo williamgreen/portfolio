@@ -35,8 +35,10 @@ WIN_X, WIN_Y, WIN_R = 72, 60, 16
 BAR_H = 46
 BAR = (246, 246, 246)
 # The phones: how wide each stands, the gap between two, where the first's
-# top is, and how much lower the second stands
-PH_W, PH_GAP, PH_TOP, PH_STAGGER = 300, 64, 56, 64
+# top is, and how much lower the second stands. Both stand wholly in the
+# frame, a little below centre to clear the reel's bars over its top (and
+# the site sets each slide 6px lower, 24px here)
+PH_W, PH_GAP, PH_TOP, PH_STAGGER = 256, 56, 64, 40
 # The iPhone (Scene's screenshots, 1660 x 3372): its screen, and the screen's
 # corner
 PAGES = "scripts/reel-pages"
