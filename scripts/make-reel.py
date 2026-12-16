@@ -3,18 +3,23 @@ soft grey, in one of two mockups shared by every project.
 
 Web products sit in one light browser window, set in from the top left and
 running off the right and bottom, its address bar naming the product. Phone
-apps are two screens in one light phone, side by side and staggered, rising
-from the bottom edge. Ravelin's and GetGround's pages come from their old
-cover videos, the floating panel laid back into the page; those two also get
-a video, which plays while the reel is held on them. Practice's page is its
-own site's app window (practice-app.png); Macro's screens are its site's
-(macro-home.png, macro-trends.png).
+apps are two screens in the same iPhone, side by side and staggered, rising
+from the bottom edge.
 
-Writes public/images/work/<slug>-reel.jpg, and <slug>-reel.mp4/.webm for the
-ones that move.
+Sources:
+- Practice: its own site's app window (public/images/work/practice-app.png)
+- Ravelin, GetGround: their dashboards rebuilt from their old cover videos,
+  as pages in scripts/reel-pages/, rendered here with Playwright
+- Scene: its site's screenshots, already in the iPhone
+  (scripts/reel-pages/scene-*.png, from ourscene.uk/screenshots)
+- Macro: its site's screens (macro-home.png, macro-trends.png), put in that
+  same iPhone
+
+Writes public/images/work/<slug>-reel.jpg.
 
     python3 scripts/make-reel.py [slug ...]
 """
+import os
 import subprocess
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -28,9 +33,13 @@ FONT = "/usr/share/fonts/opentype/inter/Inter-Medium.otf"
 WIN_X, WIN_Y, WIN_R = 72, 60, 16
 BAR_H = 46
 BAR = (246, 246, 246)
-# The phone: its width, corner and bezel, the gap between two, and how much
-# lower the second stands
-PH_W, PH_R, PH_BEZEL, PH_GAP, PH_STAGGER = 330, 52, 9, 48, 56
+# The phones: how wide each stands, the gap between two, where the first's
+# top is, and how much lower the second stands
+PH_W, PH_GAP, PH_TOP, PH_STAGGER = 300, 64, 56, 64
+# The iPhone (Scene's screenshots, 1660 x 3372): its screen, and the screen's
+# corner
+PAGES = "scripts/reel-pages"
+DEVICE_SCREEN, DEVICE_R = (76, 54, 1584, 3323), 200
 
 
 def shadow(box, r, alpha=34, blur=16, dy=6):
@@ -91,122 +100,54 @@ def browser(page, url):
     return img
 
 
-def phones(screens):
-    """screens: two of the app's screens, whole (status bar and all)."""
-    sw = PH_W - 2 * PH_BEZEL
-    total = len(screens) * PH_W + PH_GAP * (len(screens) - 1)
+def device(screen):
+    """A bare screen (status bar and all) in the iPhone Scene's site uses."""
+    frame = Image.open(f"{PAGES}/scene-home.png").convert("RGBA")
+    x0, y0, x1, y1 = DEVICE_SCREEN
+    s = screen.convert("RGB").resize((x1 - x0, y1 - y0), Image.LANCZOS).convert("RGBA")
+    s.putalpha(rounded(s.size, DEVICE_R))
+    frame.alpha_composite(s, (x0, y0))
+    return frame
+
+
+def phones(devices):
+    """devices: two of the app's screens, each already in the iPhone."""
+    total = len(devices) * PH_W + PH_GAP * (len(devices) - 1)
     x = (W - total) // 2
     img = ground()
-    for i, s in enumerate(screens):
-        s = s.convert("RGB")
-        s = s.resize((sw, round(s.height * sw / s.width)), Image.LANCZOS).convert("RGBA")
-        s.putalpha(rounded(s.size, PH_R - PH_BEZEL))
-        bh = s.height + 2 * PH_BEZEL
-        y = 64 + i * PH_STAGGER
-        body = Image.new("RGBA", (PH_W, bh), (255, 255, 255, 255))
-        body.putalpha(rounded(body.size, PH_R))
-        body.alpha_composite(s, (PH_BEZEL, PH_BEZEL))
-        box = (x, y, x + PH_W, y + bh)
-        img.alpha_composite(shadow(box, PH_R, alpha=40, blur=18, dy=8))
-        img.alpha_composite(body, (x, y))
-        hairline(img, box, PH_R, alpha=22)
+    for i, d in enumerate(devices):
+        d = d.convert("RGBA")
+        d = d.resize((PH_W, round(d.height * PH_W / d.width)), Image.LANCZOS)
+        y = PH_TOP + i * PH_STAGGER
+        # A soft shadow from the phone's own outline
+        m = Image.new("L", (W, H), 0)
+        m.paste(d.getchannel("A").point(lambda a: a * 40 // 255), (x, y + 10))
+        sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        sh.putalpha(m.filter(ImageFilter.GaussianBlur(18)))
+        img.alpha_composite(sh)
+        img.alpha_composite(d, (x, y))
         x += PH_W + PH_GAP
     return img
 
 
-# -- the products' pages ---------------------------------------------------
-
-# The old cover videos (1080 square): where the laptop's screen starts, and
-# the floating panel over it (left, top, bottom), and when its charts are
-# drawn: the still, and where the reel's video starts
-SCREEN = (314, 228)
-PANELS = {"ravelin": (48, 284, 550), "getground": (48, 472, 841)}
-PANEL_R = 20
-STILL_AT = {"ravelin": 7.34, "getground": 7.2}
-
-
-def dashboard(slug, frame):
-    """A frame of the old laptop cover, as the bare page with its panel."""
-    px, py0, py1 = PANELS[slug]
-    f = frame.convert("RGB")
-    sx, sy = SCREEN
-    screen = f.crop((sx, sy, 1080, 1080))
-    k = 2.0  # work at twice the screen's size, so the panel's edge is clean
-    # Under the panel, the screen's left columns showed the panel itself:
-    # carry the sidebar down from just above it instead
-    a = np.asarray(screen).copy()
-    top, bot = py0 - sy - 4, min(py1 - sy + 8, a.shape[0])
-    a[top:bot, :20] = a[top - 1 : top, :20]
-    page = Image.fromarray(a).resize((round(screen.width * k), round(screen.height * k)), Image.LANCZOS).convert("RGBA")
-    panel = f.crop((px, py0, 1080, py1))
-    panel = panel.resize((round(panel.width * k), round(panel.height * k)), Image.LANCZOS).convert("RGBA")
-    m = Image.new("L", panel.size, 0)
-    ImageDraw.Draw(m).rounded_rectangle((0, 0, panel.width + 100, panel.height - 1), round(PANEL_R * k), fill=255)
-    panel.putalpha(m)
-    at = (28, round((py0 - sy) * k))
-    sh = Image.new("L", page.size, 0)
-    ImageDraw.Draw(sh).rounded_rectangle((at[0], at[1] + 6, page.width + 50, at[1] + panel.height + 6), 40, fill=26)
-    s = Image.new("RGBA", page.size, (0, 0, 0, 0))
-    s.putalpha(sh.filter(ImageFilter.GaussianBlur(20)))
-    page.alpha_composite(s)
-    page.alpha_composite(panel, at)
-    return page
+def page(slug):
+    """A page in scripts/reel-pages, rendered at twice its size."""
+    out = f"/tmp/reel-{slug}.png"
+    js = (
+        "const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();"
+        "const p=await b.newPage({viewport:{width:1180,height:820},deviceScaleFactor:2});"
+        f"await p.goto('file://{os.path.abspath(PAGES)}/{slug}.html');await p.waitForTimeout(300);"
+        f"await p.screenshot({{path:'{out}'}});await b.close()}})()"
+    )
+    subprocess.run(["node", "-e", js], check=True)
+    return Image.open(out)
 
 
 URLS = {"practice": "ourpractice.co", "ravelin": "dashboard.ravelin.com", "getground": "app.getground.co.uk"}
 
 
-# -- output ----------------------------------------------------------------
-
-
 def save(slug, img):
-    img.convert("RGB").save(f"{WORK}/{slug}-reel.jpg", quality=85, optimize=True)
-
-
-def frames(path, start=0.0, size=(1080, 1080)):
-    """The video's frames, from start to the end and then round from the top,
-    so the loop's first frame is the still's"""
-    w, h = size
-    loop = (
-        f"[0]trim=start={start},setpts=PTS-STARTPTS[a];[0]trim=end={start},setpts=PTS-STARTPTS[b];"
-        "[a][b]concat=n=2:v=1[v]"
-    )
-    p = subprocess.Popen(
-        ["ffmpeg", "-v", "error", "-i", path, "-filter_complex", loop, "-map", "[v]", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
-        stdout=subprocess.PIPE,
-    )
-    while True:
-        buf = p.stdout.read(w * h * 3)
-        if len(buf) < w * h * 3:
-            break
-        yield Image.frombytes("RGB", (w, h), buf)
-
-
-def video(slug, src, make, start, rate=30):
-    out = f"{WORK}/{slug}-reel"
-    enc = [
-        subprocess.Popen(
-            ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(rate),
-             "-i", "-", *args, path],
-            stdin=subprocess.PIPE,
-        )
-        for path, args in [
-            (out + ".mp4", ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "25", "-preset", "slow", "-movflags", "+faststart"]),
-            (out + ".webm", ["-c:v", "libvpx-vp9", "-pix_fmt", "yuv420p", "-crf", "38", "-b:v", "0", "-row-mt", "1"]),
-        ]
-    ]
-    first = True
-    for f in frames(src, start):
-        img = make(f)
-        if first:
-            save(slug, img)
-            first = False
-        data = img.convert("RGB").tobytes()
-        for e in enc:
-            e.stdin.write(data)
-    for e in enc:
-        e.stdin.close()
-        e.wait()
+    img.convert("RGB").save(f"{WORK}/{slug}-reel.jpg", quality=88, optimize=True)
 
 
 if __name__ == "__main__":
@@ -215,11 +156,11 @@ if __name__ == "__main__":
     want = lambda s: not only or s in only
     if want("practice"):
         save("practice", browser(Image.open(f"{WORK}/practice-app.png"), URLS["practice"]))
-    if want("scene"):
-        save("scene", phones([Image.open(f"{WORK}/scene-{n}.png") for n in ("home", "profile")]))
-    if want("macro"):
-        save("macro", phones([Image.open(f"{WORK}/macro-{n}.png") for n in ("home", "trends")]))
-    for slug in PANELS:
+    for slug in ("ravelin", "getground"):
         if want(slug):
-            video(slug, f"{WORK}/{slug}-cover.mp4", lambda f, s=slug: browser(dashboard(s, f), URLS[s]), STILL_AT[slug])
+            save(slug, browser(page(slug), URLS[slug]))
+    if want("scene"):
+        save("scene", phones([Image.open(f"{PAGES}/scene-{n}.png") for n in ("home", "profile")]))
+    if want("macro"):
+        save("macro", phones([device(Image.open(f"{WORK}/macro-{n}.png")) for n in ("home", "trends")]))
     print("done")
