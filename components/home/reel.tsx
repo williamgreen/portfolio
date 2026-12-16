@@ -94,9 +94,6 @@ export default function Reel({ items, className }: { items: ArtItem[]; className
               className={cn(
                 "h-10 gap-1.5 px-5 text-sm font-medium text-white",
                 "glass-on-hover",
-                "[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:[filter:blur(8px)]",
-                "[@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-hover:[filter:none]",
-                "group-focus-visible:opacity-100 group-focus-visible:[filter:none]",
               )}
             >
               {current.title}

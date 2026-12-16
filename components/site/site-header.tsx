@@ -20,17 +20,7 @@ export function Name() {
           </span>
         ))}
       </Link>
-      {/* Pointed at, it draws itself out: three more r's, one after another */}
-      <p className="rrr w-fit cursor-default leading-5 text-muted-foreground">
-        Designer
-        <span aria-hidden="true">
-          {[0, 1, 2].map((i) => (
-            <span key={i} style={{ "--i": i } as React.CSSProperties}>
-              r
-            </span>
-          ))}
-        </span>
-      </p>
+      <p className="leading-5 text-muted-foreground">Designer</p>
     </div>
   )
 }
