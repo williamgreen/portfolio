@@ -19,14 +19,15 @@ const HERE = "text-foreground"
 // A small grey label above a button (or anything in a group/tip) as soon as
 // it's pointed at, styled after Charles Shin's (ch.sh): a soft grey pill
 // 24px tall, the words small and medium weight, set a touch tight, and a
-// little rounded diamond for its point, 12px clear of what it's for. How it
+// little rounded diamond for its point, 12px clear of the icon or words it's
+// for (8px off the button, whose icon is 4px in). How it
 // comes and goes is in .tip
 export function Tip({ label }: { label: string }) {
   return (
     <span
       aria-hidden="true"
       className={cn(
-        "tip pointer-events-none absolute bottom-full left-1/2 isolate mb-3 whitespace-nowrap rounded-md bg-neutral-200 px-1.5 text-[10px] font-medium leading-6 tracking-[-0.016em] text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400",
+        "tip pointer-events-none absolute bottom-full left-1/2 isolate mb-2 whitespace-nowrap rounded-md bg-neutral-200 px-1.5 text-[10px] font-medium leading-6 tracking-[-0.016em] text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400",
         // Its point: a 10px square with softened corners, turned to a
         // diamond, centred 2px up from the bottom edge so its lower half
         // shows under the middle, behind the words
