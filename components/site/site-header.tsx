@@ -1,26 +1,24 @@
 import Link from "next/link"
 import Toolbar from "./toolbar"
+import { Dot } from "./site-footer"
 
 const NAME = "Will Green"
 
-// The name and what I do. Pointed at, each letter of the name flashes
-// through bright colours on its own (see .name-flash), like the footer's mark
+// The mark and name, then what I do. Pointing at either flashes the mark
+// through bright colours, as in the footer (see .dot-flash)
 export function Name() {
   return (
     <div>
       {/* Only the name links home */}
       <Link
         href="/"
-        aria-label={NAME}
-        className="name-flash -m-1 block w-fit rounded-md p-1 text-sm font-semibold leading-5 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="mark-flash -m-1 flex w-fit items-center gap-2 rounded-md p-1 text-sm font-semibold leading-5 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        {[...NAME].map((c, i) => (
-          <span key={i} aria-hidden="true" style={{ "--i": i } as React.CSSProperties}>
-            {c}
-          </span>
-        ))}
+        <Dot className="h-2.5 w-2.5" />
+        {NAME}
       </Link>
-      <p className="leading-5 text-muted-foreground">Designer</p>
+      {/* Under the name, past the mark */}
+      <p className="pl-[18px] leading-5 text-muted-foreground">Designer</p>
     </div>
   )
 }
