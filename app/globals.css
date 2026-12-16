@@ -314,6 +314,47 @@
     opacity: 0;
   }
 }
+/* On touch screens, where the reel is swiped, turns go sideways with the
+   finger: onward, the next comes in from the right as the last goes off to
+   the left; back, the other way */
+@media (hover: none) {
+  .reel-in {
+    animation-name: reel-in-x;
+  }
+  .reel-out {
+    animation-name: reel-out-x;
+  }
+  .reel-in-back {
+    animation-name: reel-in-back-x;
+  }
+  .reel-out-back {
+    animation-name: reel-out-back-x;
+  }
+}
+@keyframes reel-in-x {
+  from {
+    transform: translateX(16%);
+    opacity: 0;
+  }
+}
+@keyframes reel-out-x {
+  to {
+    transform: translateX(-16%);
+    opacity: 0;
+  }
+}
+@keyframes reel-in-back-x {
+  from {
+    transform: translateX(-16%);
+    opacity: 0;
+  }
+}
+@keyframes reel-out-back-x {
+  to {
+    transform: translateX(16%);
+    opacity: 0;
+  }
+}
 @keyframes reel-fill {
   from {
     transform: scaleX(0);
