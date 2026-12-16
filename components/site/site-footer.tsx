@@ -8,7 +8,7 @@ export function Dot({ className = "" }: { className?: string }) {
   return <Diamond className={`dot-flash text-foreground ${className}`} />
 }
 
-// The mark, the year, the colophon, and the commit the site was built from
+// The mark, the year, the commit the site was built from, and the colophon
 export default function SiteFooter() {
   const commit = lastCommit()
   return (
@@ -16,10 +16,6 @@ export default function SiteFooter() {
       <Dot className="h-3 w-3" />
       <span>
         Will Green © {new Date().getFullYear()}
-        <span className="px-1.5">·</span>
-        <Link href="/about" className="link-quiet">
-          Colophon
-        </Link>
         {commit && (
           <>
             <span className="px-1.5">·</span>
@@ -34,6 +30,10 @@ export default function SiteFooter() {
             </a>
           </>
         )}
+        <span className="px-1.5">·</span>
+        <Link href="/about" className="link-quiet">
+          Colophon
+        </Link>
       </span>
     </footer>
   )

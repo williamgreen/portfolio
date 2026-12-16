@@ -28,16 +28,14 @@ const plural = (count: number) => `${count.toLocaleString("en-GB")} contribution
 
 // What I've pushed to GitHub lately, the width of the column it's in: a bar
 // for each day (pointed at, a bar shows its day above it), then the last few
-// weeks' total and this year's. The whole thing opens GitHub.
+// weeks' total and this year's.
 export default function GithubContributions({
   days,
   thisYear,
-  username,
   className,
 }: {
   days: ContributionDay[];
   thisYear: number;
-  username: string;
   className?: string;
 }) {
   const [hovered, setHovered] = useState<number | null>(null);
@@ -63,22 +61,13 @@ export default function GithubContributions({
   const tipLeft = lastHovered.current === null ? 0 : ((lastHovered.current + 0.5) / days.length) * 100;
 
   return (
-    <a
-      href={`https://github.com/${username}`}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={`${plural(total)} on GitHub in the last ${days.length} days, ${plural(thisYear)} this year. Open GitHub profile.`}
-      onMouseLeave={() => setHovered(null)}
-      className={cn(
-        "group relative block rounded-md",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4",
-        className,
-      )}
-    >
+    <div className={cn("relative", className)}>
+      {/* Only the bars answer the pointer; the counts under them don't */}
       <div
         className="relative"
+        onPointerLeave={() => setHovered(null)}
         onPointerMove={(e) => {
-          // Mouse only: on a touchscreen a tap should go straight to GitHub
+          // Mouse only: the tips are a hover detail, not something to tap
           if (e.pointerType !== "mouse") return;
           const rect = barsRef.current?.getBoundingClientRect();
           if (!rect) return;
@@ -128,7 +117,7 @@ export default function GithubContributions({
         </div>
       </div>
 
-      <dl className="mt-3 text-xs font-medium leading-4 text-muted-foreground">
+      <dl className="mt-3 text-sm leading-5 text-muted-foreground">
         <div className="flex items-baseline justify-between gap-3 pb-3">
           <dt>Last {days.length} days</dt>
           <dd className="tabular-nums">{plural(total)}</dd>
@@ -138,6 +127,6 @@ export default function GithubContributions({
           <dd className="tabular-nums">{plural(thisYear)}</dd>
         </div>
       </dl>
-    </a>
+    </div>
   );
 }

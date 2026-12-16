@@ -45,7 +45,8 @@ export interface WorkItem {
   preview?: string
   previewVideo?: string[]
   // The homepage reel's slide: 16:9, the bare page or a row of bare screens
-  // on the same grey (by scripts/make-reel.py), and its video if it moves,
+  // on nothing (by scripts/make-reel.py: the reel lays the grey under them,
+  // so only the mock-up moves between projects), and its video if it moves,
   // played while the reel is held on it
   reel?: string
   reelVideo?: string[]
@@ -198,7 +199,7 @@ function parseWorkFile(filename: string): WorkItem {
     previewVideo: publicFile(`/images/work/${slug}-preview.mp4`)
       ? [`/images/work/${slug}-preview.mp4`, `/images/work/${slug}-preview.webm`]
       : undefined,
-    reel: publicFile(`/images/work/${slug}-reel.jpg`),
+    reel: publicFile(`/images/work/${slug}-reel.webp`),
     reelVideo: publicFile(`/images/work/${slug}-reel.mp4`)
       ? [`/images/work/${slug}-reel.mp4`, `/images/work/${slug}-reel.webm`]
       : undefined,

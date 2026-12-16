@@ -6,8 +6,10 @@ const nextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
+  // Pictures are resized to what's needed and sent as AVIF or WebP, at a
+  // quality high enough (set where they're drawn) that nothing's lost to see
   images: {
-    unoptimized: true,
+    formats: ["image/avif", "image/webp"],
     remotePatterns: [
       {
         protocol: "https",

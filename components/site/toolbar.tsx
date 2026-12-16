@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { flushSync } from "react-dom"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useTheme } from "next-themes"
@@ -15,8 +16,9 @@ const BUTTON = cn(
 const QUIET = "text-neutral-400 hover:text-neutral-600 dark:text-neutral-600 dark:hover:text-neutral-400"
 const HERE = "text-foreground"
 
-// A small grey label above a button, once it's been pointed at a moment
-function Tip({ label }: { label: string }) {
+// A small grey label above a button (or anything in a group/tip), once it's
+// been pointed at a moment
+export function Tip({ label }: { label: string }) {
   return (
     <span
       aria-hidden="true"
@@ -25,6 +27,8 @@ function Tip({ label }: { label: string }) {
         "transition-[opacity,transform] duration-150 dark:bg-neutral-800 dark:text-neutral-400",
         "[@media(hover:hover)]:group-hover/tip:translate-y-0 [@media(hover:hover)]:group-hover/tip:scale-100 [@media(hover:hover)]:group-hover/tip:opacity-100 [@media(hover:hover)]:group-hover/tip:delay-300",
         "group-focus-visible/tip:translate-y-0 group-focus-visible/tip:scale-100 group-focus-visible/tip:opacity-100",
+        // Held up by its button (see ThemeToggle), at once
+        "group-data-[held]/tip:translate-y-0 group-data-[held]/tip:scale-100 group-data-[held]/tip:opacity-100",
         // A little point, under the middle
         "after:absolute after:left-1/2 after:top-full after:-ml-1 after:border-4 after:border-transparent after:border-t-neutral-200 dark:after:border-t-neutral-800",
       )}
@@ -44,19 +48,70 @@ function NavLink({ href, label, children }: { href: string; label: string; child
   )
 }
 
-// Light or dark; it starts light
+// Light or dark; it starts light. Where the browser can, the new theme opens
+// out in a circle from the switch, over the old one.
+//
+// While that plays, Chrome points the pointer at the page as a whole, and
+// once it's done doesn't look again until the mouse moves: so the switch
+// would lose its hover, its tip and its pointing cursor mid-click. It holds
+// them itself instead (the cursor on the page as a whole), from the click
+// until the mouse next moves after the circle, when the browser takes over
+// again.
 function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme()
   const [mounted, setMounted] = useState(false)
+  const [held, setHeld] = useState(false)
   useEffect(() => setMounted(true), [])
   const dark = mounted && resolvedTheme === "dark"
   const label = dark ? "Light mode" : "Dark mode"
+
+  const toggle = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const next = dark ? "light" : "dark"
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    if (!document.startViewTransition || reduce) {
+      setTheme(next)
+      return
+    }
+    const box = e.currentTarget.getBoundingClientRect()
+    const x = box.left + box.width / 2
+    const y = box.top + box.height / 2
+    // Far enough to reach the furthest corner
+    const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))
+    const root = document.documentElement
+    flushSync(() => setHeld(true))
+    root.style.cursor = "pointer"
+    const turn = document.startViewTransition(() => {
+      // next-themes sets the class in an effect; set it now, so the new
+      // picture the circle opens on is already the new theme
+      root.classList.toggle("dark", next === "dark")
+      root.style.colorScheme = next
+      flushSync(() => setTheme(next))
+    })
+    turn.finished.finally(() => {
+      document.addEventListener(
+        "pointermove",
+        () => {
+          setHeld(false)
+          root.style.cursor = ""
+        },
+        { once: true },
+      )
+    })
+    turn.ready.then(() => {
+      root.animate(
+        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
+        { duration: 560, easing: "cubic-bezier(0.4, 0, 0.2, 1)", pseudoElement: "::view-transition-new(root)" },
+      )
+    })
+  }
+
   return (
     <button
       type="button"
-      onClick={() => setTheme(dark ? "light" : "dark")}
+      onClick={toggle}
       aria-label={`Switch to ${label.toLowerCase()}`}
-      className={cn(BUTTON, "group/tip", QUIET)}
+      data-held={held ? "" : undefined}
+      className={cn(BUTTON, "group/tip", QUIET, "data-[held]:text-neutral-600 dark:data-[held]:text-neutral-400")}
     >
       {dark ? <Sun strokeWidth={1.75} /> : <Moon strokeWidth={1.75} />}
       <Tip label={label} />

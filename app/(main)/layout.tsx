@@ -4,7 +4,7 @@ import Place from "@/components/site/place"
 import SiteFooter from "@/components/site/site-footer"
 import GithubContributions from "@/components/github-contributions"
 import Reel from "@/components/home/reel"
-import { GITHUB_USERNAME, getContributionSummary } from "@/lib/github"
+import { getContributionSummary } from "@/lib/github"
 import { getBoardItems } from "@/lib/work"
 
 // The home page and the stack share this frame, as on the reference: two columns,
@@ -33,7 +33,7 @@ export default async function MainLayout({ children }: { children: React.ReactNo
 
         <aside aria-label="Work" className="reveal sticky top-12 mt-10 hidden [--i:2] lg:block">
           <Reel items={work} />
-          {github && <GithubContributions {...github} username={GITHUB_USERNAME} className="mt-8" />}
+          {github && <GithubContributions {...github} className="mt-8" />}
         </aside>
       </div>
     </div>

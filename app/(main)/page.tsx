@@ -1,6 +1,6 @@
 import Link from "next/link";
 import GithubContributions from "@/components/github-contributions";
-import { GITHUB_USERNAME, getContributionSummary } from "@/lib/github";
+import { getContributionSummary } from "@/lib/github";
 import Section from "@/components/site/section";
 import { Row, Tile } from "@/components/site/row";
 import DownloadRow from "@/components/site/download-row";
@@ -79,7 +79,7 @@ export default async function HomePage() {
         </p>
         <p>
           I love crafting products that are effortless to use and solve
-          meaningful problems.
+          meaningful problems with social impact.
         </p>
         <p>
           On the side I&apos;m building{" "}
@@ -101,7 +101,7 @@ export default async function HomePage() {
 
       <div className="reveal mt-10 [--i:2] lg:hidden">
         <Reel items={work} />
-        {github && <GithubContributions {...github} username={GITHUB_USERNAME} className="mt-6" />}
+        {github && <GithubContributions {...github} className="mt-6" />}
       </div>
 
       <Section label="Projects" id="projects" className="[--i:2]">

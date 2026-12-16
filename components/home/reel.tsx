@@ -2,9 +2,11 @@
 
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
+import { ArrowUpRight } from "lucide-react"
 import type { ArtItem } from "@/components/work/cover-art"
 import { usePrefersReducedMotion } from "@/lib/use-reduced-motion"
 import { cn } from "@/lib/utils"
+import GlassPill from "@/components/site/glass-pill"
 
 // Where a project leads: a case study to its page here, an app to its own
 // site
@@ -14,22 +16,28 @@ export const workHref = (item: ArtItem) =>
 // How long each project shows before the next comes up
 const TURN_MS = 1700
 
-// The work, one project after another, quickly: each comes up from below as
-// the last sinks back. Over its top a bar for each, the current one filling
-// as it shows (the bar's own animation turns the reel, so pausing it pauses
+// The work, one project after another, quickly: over the grey, which stays
+// put, each mock-up rises in from below as the last fades off out of the
+// top (going back to an earlier one, the other way down).
+// Over its top a bar for each, the current one filling as it shows (the bar's own animation turns the reel, so pausing it pauses
 // the reel). Pointing at the reel holds it there and plays it if it moves.
 export default function Reel({ items, className }: { items: ArtItem[]; className?: string }) {
   const reduced = usePrefersReducedMotion()
   const ref = useRef<HTMLDivElement>(null)
   const [turn, setTurn] = useState(0)
-  // The one before, sinking back, while the current one comes up
+  // The one before, leaving, while the current one comes in
   const [prev, setPrev] = useState<number | null>(null)
+  // Whether the last turn went back along the bars
+  const [back, setBack] = useState(false)
   const [hovered, setHovered] = useState(false)
   const [onScreen, setOnScreen] = useState(false)
 
   const turnRef = useRef(0)
-  const show = (i: number) => {
+  // Onward unless a bar further back was picked; the reel's own turn from the
+  // last project to the first still goes onward
+  const show = (i: number, onward = i > turnRef.current) => {
     if (i === turnRef.current) return
+    setBack(!onward)
     setPrev(turnRef.current)
     setTurn(i)
     turnRef.current = i
@@ -59,22 +67,42 @@ export default function Reel({ items, className }: { items: ArtItem[]; className
         onPointerLeave={() => setHovered(false)}
         className="group block rounded-[10px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
       >
-        <div className="relative aspect-video select-none overflow-hidden rounded-[10px] cover-ground shadow-[0_1px_2px_rgb(0_0_0/0.03),0_8px_20px_-12px_rgb(0_0_0/0.14)] [isolation:isolate]">
+        <div className="relative aspect-video select-none overflow-hidden rounded-[10px] cover-ground shadow-[0_1px_2px_rgb(0_0_0/0.03),0_8px_20px_-12px_rgb(0_0_0/0.14)] [isolation:isolate] dark:shadow-none">
           {items.map((it, i) => (
             <Slide
               key={it.slug}
               item={it}
               state={i === turn ? "in" : i === prev ? "out" : "off"}
-              // A turn's slide comes up from below; the first, and any with
+              // A turn's slide comes in from the side; the first, and any with
               // reduced motion, just appears
               animate={!reduced && prev !== null}
+              back={back}
               playing={i === turn && hovered && !reduced}
             />
           ))}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-10 rounded-[10px] shadow-[inset_0_0_0_1px_rgb(0_0_0/0.07)]"
+            className="pointer-events-none absolute inset-0 z-10 rounded-[10px] shadow-[inset_0_0_0_1px_rgb(0_0_0/0.07)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)]"
           />
+
+          {/* The project's name on a pill of liquid glass in the middle, to
+              open it: it fades in out of a blur when the reel is pointed at
+              or focused, and is always there on touch screens. The link
+              itself is the reel */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[15] flex items-center justify-center">
+            <GlassPill
+              className={cn(
+                "h-10 gap-1.5 px-5 text-sm font-medium text-white",
+                "glass-on-hover",
+                "[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:[filter:blur(8px)]",
+                "[@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-hover:[filter:none]",
+                "group-focus-visible:opacity-100 group-focus-visible:[filter:none]",
+              )}
+            >
+              {current.title}
+              <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={2} />
+            </GlassPill>
+          </div>
         </div>
       </Link>
 
@@ -93,15 +121,15 @@ export default function Reel({ items, className }: { items: ArtItem[]; className
             aria-current={i === turn}
             className="group/bar flex-1 px-0.5 py-1"
           >
-            <span className="relative block h-[2px] overflow-hidden rounded-full bg-black/[0.08] transition-colors group-hover/bar:bg-black/[0.16]">
+            <span className="relative block h-[2px] overflow-hidden rounded-full bg-black/[0.08] transition-colors group-hover/bar:bg-black/[0.16] dark:bg-white/[0.12] dark:group-hover/bar:bg-white/[0.22]">
               <span
                 // Remounted each turn so the fill starts over
                 key={i === turn ? `on-${turn}-${prev}` : "off"}
-                onAnimationEnd={() => show((turn + 1) % items.length)}
+                onAnimationEnd={() => show((turn + 1) % items.length, true)}
                 className={cn(
-                  "absolute inset-y-0 left-0 rounded-full bg-black/70",
-                  i !== turn && (i < turn ? "w-full opacity-30" : "w-0"),
-                  i === turn && (reduced ? "w-full" : "reel-fill"),
+                  "absolute inset-y-0 left-0 w-full origin-left rounded-full bg-black/70 dark:bg-white/80",
+                  i !== turn && (i < turn ? "opacity-30" : "scale-x-0"),
+                  i === turn && !reduced && "reel-fill",
                 )}
                 style={
                   i === turn && !reduced
@@ -126,16 +154,24 @@ function Slide({
   item,
   state,
   animate,
+  back,
   playing,
 }: {
   item: ArtItem
   state: "in" | "out" | "off"
   animate: boolean
+  back: boolean
   playing: boolean
 }) {
   const still = item.reel ?? item.preview
   const video = item.reelVideo
   const vref = useRef<HTMLVideoElement>(null)
+  const iref = useRef<HTMLImageElement>(null)
+
+  // Decode the picture now, rather than when its turn comes
+  useEffect(() => {
+    iref.current?.decode().catch(() => {})
+  }, [])
   const [shown, setShown] = useState(false)
 
   useEffect(() => {
@@ -154,19 +190,25 @@ function Slide({
     <div
       aria-hidden="true"
       className={cn(
-        "absolute inset-0 cover-ground",
+        "absolute inset-0",
         state === "in" && "z-[2]",
         state === "out" && "z-[1]",
-        state === "off" && "invisible",
-        animate && state === "in" && "reel-in",
-        animate && state === "out" && "reel-out",
+        // Each slide keeps a layer of its own, and the ones not showing are
+        // only see-through rather than hidden, so a turn starts with every
+        // picture already drawn and only moves layers about
+        "[will-change:transform,opacity]",
+        state === "off" && "opacity-0",
+        animate && state === "in" && (back ? "reel-in-back" : "reel-in"),
+        animate && state === "out" && (back ? "reel-out-back" : "reel-out"),
       )}
     >
       {still && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={still} alt="" draggable={false} decoding="async" className="absolute inset-0 h-full w-full translate-y-1.5 object-cover" />
+        <img ref={iref} src={still} alt="" draggable={false} decoding="async" className="absolute inset-0 h-full w-full translate-y-1.5 object-cover" />
       )}
-      {video && state !== "off" && (
+      {/* The video is on the grey (it can't be see-through), so only the
+          current slide has it: one leaving goes as its bare still */}
+      {video && state === "in" && (
         <video
           ref={vref}
           muted

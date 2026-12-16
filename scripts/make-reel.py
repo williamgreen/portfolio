@@ -1,5 +1,7 @@
-"""The homepage reel's slides: one 16:9 picture per project, all on the same
-soft grey, in one of two mockups shared by every project.
+"""The homepage reel's slides: one 16:9 picture per project, in one of two
+mockups shared by every project, on nothing: the reel lays its grey under
+them, so only the mockup moves from one project to the next. The shadows
+are kept, as transparent black.
 
 Web products sit in one light browser window, set in from the top left and
 running off the right and bottom, its address bar naming the product. Phone
@@ -16,7 +18,9 @@ Sources:
   same iPhone, moving: it also gets a video, played while the reel is held
   on it
 
-Writes public/images/work/<slug>-reel.jpg, and Macro's -reel.mp4/.webm.
+Writes public/images/work/<slug>-reel.webp, and Macro's -reel.mp4/.webm
+(those on the grey: video has no transparency, and it only plays while the
+reel is held still).
 
     python3 scripts/make-reel.py [slug ...]
 """
@@ -67,7 +71,13 @@ def hairline(img, box, r, alpha=20):
 
 
 def ground():
-    return Image.new("RGBA", (W, H), BG + (255,))
+    return Image.new("RGBA", (W, H), (0, 0, 0, 0))
+
+
+def on_grey(img):
+    out = Image.new("RGBA", (W, H), BG + (255,))
+    out.alpha_composite(img)
+    return out
 
 
 def browser(page, url):
@@ -198,7 +208,7 @@ def video(slug, imgs, rate=30):
     for i, img in enumerate(imgs):
         if i == 0:
             save(slug, img)
-        data = img.convert("RGB").tobytes()
+        data = on_grey(img).convert("RGB").tobytes()
         for e in enc:
             e.stdin.write(data)
     for e in enc:
@@ -222,7 +232,7 @@ def macro_reel():
 
 
 def save(slug, img):
-    img.convert("RGB").save(f"{WORK}/{slug}-reel.jpg", quality=88, optimize=True)
+    img.save(f"{WORK}/{slug}-reel.webp", quality=90, alpha_quality=100, method=6)
 
 
 if __name__ == "__main__":

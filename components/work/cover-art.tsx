@@ -55,7 +55,7 @@ export default function CoverArt({
       className={cn("relative aspect-square select-none overflow-hidden rounded-[10px] cover-ground", className)}
     >
       {still && (
-        <Image src={still} alt="" fill sizes={sizes} priority={priority} draggable={false} className="object-cover" />
+        <Image src={still} alt="" fill sizes={sizes} quality={90} priority={priority} draggable={false} className="object-cover" />
       )}
       {mounted && video && (
         <video

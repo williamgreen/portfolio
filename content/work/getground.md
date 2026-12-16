@@ -2,7 +2,7 @@
 kind: case-study
 deck: 6
 title: GetGround
-subtitle: Property investment, made simple.
+subtitle: Property investing for all.
 company: GetGround
 year: "2021"
 website: https://getground.co.uk/

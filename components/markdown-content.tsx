@@ -40,7 +40,7 @@ export default function MarkdownContent({ content }: MarkdownContentProps) {
             if (!src || typeof src !== "string") return null
             return (
               <div className="my-8">
-                <Image src={src} alt={alt || ""} width={1200} height={800} className="w-full h-auto rounded-2xl bg-neutral-100" />
+                <Image src={src} alt={alt || ""} width={1200} height={800} quality={90} className="w-full h-auto rounded-2xl bg-neutral-100" />
               </div>
             )
           },

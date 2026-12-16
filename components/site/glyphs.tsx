@@ -30,12 +30,13 @@ export function MacroGlyph({ className }: GlyphProps) {
   )
 }
 
-// Ravelin: a star fort, its bastions round a pentagon keep
+// Ravelin: a star fort, its bastions round a pentagon keep, the keep
+// centred on the fort (both centroids at y 12.9)
 export function RavelinGlyph({ className }: GlyphProps) {
   return (
     <Svg className={className}>
       <path d="M10.8 7.0L9.8 5.8L12.0 2.9L14.1 5.8L13.1 7.0L17.2 10.0L18.0 8.7L21.5 9.8L19.4 12.8L17.9 12.2L16.3 17.0L17.9 17.4L17.8 21.0L14.4 19.9L14.5 18.4L9.4 18.4L9.5 19.9L6.1 21.0L6.0 17.4L7.6 17.0L6.0 12.2L4.6 12.8L2.4 9.8L5.9 8.7L6.7 10.0Z" {...stroke} />
-      <path d="M12.0 9.6L14.4 11.4L13.5 14.3L10.4 14.3L9.5 11.4Z" {...stroke} />
+      <path d="M12.0 10.3L14.4 12.1L13.5 15.0L10.4 15.0L9.5 12.1Z" {...stroke} />
     </Svg>
   )
 }

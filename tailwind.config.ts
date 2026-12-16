@@ -13,8 +13,8 @@ const config: Config = {
   theme: {
   	extend: {
   		fontFamily: {
-  			inter: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-  			sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+  			inter: ['var(--font-inter)', 'system-ui', '-apple-system', 'sans-serif'],
+  			sans: ['var(--font-inter)', 'system-ui', '-apple-system', 'sans-serif'],
   		},
   		colors: {
   			background: 'hsl(var(--background))',

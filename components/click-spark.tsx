@@ -85,6 +85,10 @@ export default function ClickSpark({
       });
 
       frame = sparksRef.current.length ? requestAnimationFrame(draw) : 0;
+      // Gone when the sparks are: even empty, a full-screen canvas is a layer
+      // the size of the window over everything, blended in on every frame
+      // of a scroll
+      if (!frame) canvas.style.display = "none";
     };
 
     const onClick = (e: MouseEvent) => {
@@ -116,6 +120,7 @@ export default function ClickSpark({
         });
       }
       if (!frame) {
+        canvas.style.display = "block";
         resize();
         frame = requestAnimationFrame(draw);
       }
@@ -135,6 +140,7 @@ export default function ClickSpark({
       className="text-foreground"
       style={{
         position: "fixed",
+        display: "none",
         top: 0,
         left: 0,
         width: "100vw",
