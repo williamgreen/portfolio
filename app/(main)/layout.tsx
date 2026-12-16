@@ -33,7 +33,7 @@ export default async function MainLayout({ children }: { children: React.ReactNo
 
         <aside aria-label="Work" className="reveal sticky top-12 mt-10 hidden [--i:2] lg:block">
           <Reel items={work} />
-          {github && <GithubContributions {...github} username={GITHUB_USERNAME} className="mt-6" />}
+          {github && <GithubContributions {...github} username={GITHUB_USERNAME} className="mt-8" />}
         </aside>
       </div>
     </div>

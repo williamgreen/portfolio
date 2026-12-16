@@ -101,7 +101,7 @@ export default async function HomePage() {
 
       <div className="reveal mt-10 [--i:2] lg:hidden">
         <Reel items={work} />
-        {github && <GithubContributions {...github} username={GITHUB_USERNAME} className="mt-4" />}
+        {github && <GithubContributions {...github} username={GITHUB_USERNAME} className="mt-6" />}
       </div>
 
       <Section label="Projects" id="projects" className="[--i:2]">
