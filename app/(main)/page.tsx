@@ -4,7 +4,8 @@ import { getContributionSummary } from "@/lib/github";
 import Section from "@/components/site/section";
 import { Row, Tile } from "@/components/site/row";
 import DownloadRow from "@/components/site/download-row";
-import CopyEmail, { EMAIL } from "@/components/site/copy-email"
+import CopyEmail from "@/components/site/copy-email"
+import { EMAIL } from "@/lib/contact"
 import CopyEmailRow from "@/components/site/copy-email-row";
 import WorkList from "@/components/home/work-list";
 import Reel from "@/components/home/reel";

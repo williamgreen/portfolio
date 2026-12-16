@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import { Check, Copy } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { EMAIL } from "./copy-email"
+import { EMAIL } from "@/lib/contact"
 import { ROW, ROW_ICON } from "./row"
 
 // The email line: clicking it copies the address. A copy mark waits where

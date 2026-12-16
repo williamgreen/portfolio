@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { flushSync } from "react-dom"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -61,6 +61,8 @@ function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme()
   const [mounted, setMounted] = useState(false)
   const [held, setHeld] = useState(false)
+  // What pressed it last: only a mouse is still over the button afterwards
+  const pointer = useRef("")
   useEffect(() => setMounted(true), [])
   const dark = mounted && resolvedTheme === "dark"
   const label = dark ? "Light mode" : "Dark mode"
@@ -78,8 +80,14 @@ function ThemeToggle() {
     // Far enough to reach the furthest corner
     const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))
     const root = document.documentElement
-    flushSync(() => setHeld(true))
-    root.style.cursor = "pointer"
+    // Pointed at with a mouse, its hover, tooltip and cursor are held while
+    // the circle opens, until the mouse next moves. A tap or a key leaves no
+    // pointer on it, and no move would come to let them go
+    const mouse = pointer.current === "mouse"
+    if (mouse) {
+      flushSync(() => setHeld(true))
+      root.style.cursor = "pointer"
+    }
     const turn = document.startViewTransition(() => {
       // next-themes sets the class in an effect; set it now, so the new
       // picture the circle opens on is already the new theme
@@ -88,6 +96,7 @@ function ThemeToggle() {
       flushSync(() => setTheme(next))
     })
     turn.finished.finally(() => {
+      if (!mouse) return
       document.addEventListener(
         "pointermove",
         () => {
@@ -108,6 +117,8 @@ function ThemeToggle() {
   return (
     <button
       type="button"
+      onPointerDown={(e) => (pointer.current = e.pointerType)}
+      onKeyDown={() => (pointer.current = "")}
       onClick={toggle}
       aria-label={`Switch to ${label.toLowerCase()}`}
       data-held={held ? "" : undefined}

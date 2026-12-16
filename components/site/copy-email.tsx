@@ -3,8 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import { Check, Copy } from "lucide-react"
 import { cn } from "@/lib/utils"
-
-export const EMAIL = "hello@will.tg"
+import { EMAIL } from "@/lib/contact"
 
 // Copies the address, and says so for a moment
 export default function CopyEmail({ className }: { className?: string }) {
