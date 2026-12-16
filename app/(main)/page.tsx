@@ -12,6 +12,7 @@ import Reel from "@/components/home/reel";
 import {
   CosmosGlyph,
   GitHubGlyph,
+  InstagramGlyph,
   LinkedInGlyph,
   MailGlyph,
   XGlyph,
@@ -26,6 +27,12 @@ const ELSEWHERE = [
     Glyph: XGlyph,
   },
   {
+    title: "@willtg",
+    detail: "Instagram",
+    href: "https://instagram.com/willtg",
+    Glyph: InstagramGlyph,
+  },
+  {
     title: "williamgreen",
     detail: "GitHub",
     href: "https://github.com/williamgreen",
@@ -38,7 +45,7 @@ const ELSEWHERE = [
     Glyph: CosmosGlyph,
   },
   {
-    title: "William Green",
+    title: "williamanthonygreen",
     detail: "LinkedIn",
     href: "https://www.linkedin.com/in/williamanthonygreen/",
     Glyph: LinkedInGlyph,

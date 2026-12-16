@@ -125,7 +125,9 @@ export default function Reel({ items, className }: { items: ArtItem[]; className
                 onAnimationEnd={() => show((turn + 1) % items.length, true)}
                 className={cn(
                   "absolute inset-y-0 left-0 w-full origin-left rounded-full bg-black/70 dark:bg-white/80",
-                  i !== turn && (i < turn ? "opacity-30" : "scale-x-0"),
+                  // Ones already shown stay full, in the same colour as the
+                  // one filling, as a story's do
+                  i > turn && "scale-x-0",
                   i === turn && !reduced && "reel-fill",
                 )}
                 style={

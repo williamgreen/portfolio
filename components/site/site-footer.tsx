@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { lastCommit } from "@/lib/commit"
+import { Tip } from "./toolbar"
 
 // The year, the commit the site was built from, and the colophon. (The
 // mark is up by the name in the header.)
@@ -16,10 +17,11 @@ export default function SiteFooter() {
               href={commit.href}
               target="_blank"
               rel="noopener noreferrer"
-              title="The commit this version of the site was built from"
-              className="link-quiet tabular-nums"
+              aria-label={`Last commit, ${commit.short}`}
+              className="link-quiet group/tip relative tabular-nums"
             >
               {commit.short}
+              <Tip label="Last commit" />
             </a>
           </>
         )}
