@@ -317,26 +317,18 @@
     transform: translateX(100%);
   }
 }
-/* The reel's arrows: there when it's pointed at or something in it has the
-   keyboard's focus, easing in from a little way in toward the middle */
-.reel-arrow {
-  opacity: 0;
-  transition:
-    opacity 150ms ease,
-    translate 200ms cubic-bezier(0.2, 0, 0, 1),
-    background-color 150ms,
-    color 150ms;
+/* The rewind: every slide side by side in a strip, running back along it
+   in one go, easing out of the last and into the first */
+.reel-strip {
+  animation: reel-strip 1100ms cubic-bezier(0.65, 0, 0.25, 1) both;
 }
-.reel-arrow.left-3 {
-  translate: 4px 0;
-}
-.reel-arrow.right-3 {
-  translate: -4px 0;
-}
-.group:hover .reel-arrow,
-.group:has(:focus-visible) .reel-arrow {
-  opacity: 1;
-  translate: 0 0;
+@keyframes reel-strip {
+  from {
+    transform: translateX(var(--from));
+  }
+  to {
+    transform: translateX(var(--to));
+  }
 }
 @keyframes reel-fill {
   from {
@@ -572,6 +564,11 @@
   }
   .glass-on-hover:hover .glass-wash {
     opacity: 1;
+  }
+  /* Pressed, it gives a little, then springs back on letting go */
+  .glass-on-hover:active {
+    transform: scale(0.96);
+    transition-duration: 110ms, 110ms, 110ms, 90ms;
   }
 }
 /* The rim: brightest along the top, catching again along the bottom */

@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { useTheme } from "next-themes"
 import Link from "next/link"
 import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react"
@@ -19,6 +19,8 @@ export const workHref = (item: ArtItem) =>
 const TURN_MS = 1700
 const VIDEO_TURN_MS = 4000 // as long as their loops (scripts/make-reel.py)
 const turnMs = (item: ArtItem) => (item.reelVideo ? VIDEO_TURN_MS : TURN_MS)
+// The rewind from the last back to the first, all in one go
+const REWIND_MS = 1100
 
 // The work, one project after another, quickly: over the grey, which stays
 // put, each mock-up slides in from the right as the last slides off to the
@@ -27,7 +29,10 @@ const turnMs = (item: ArtItem) => (item.reelVideo ? VIDEO_TURN_MS : TURN_MS)
 // step through it.
 // Over its top a bar for each, the current one filling as it shows (the bar's
 // own animation turns the reel, so pausing it pauses the reel). A project
-// that moves plays as it shows. Pointing at the reel holds it there.
+// that moves plays as it shows. Pointing at the reel holds it there. Having
+// shown the last, it rewinds back through them all to the first in one
+// smooth run, the bars draining as it passes them (the arrows and swipes
+// just go round, one turn like any other).
 export default function Reel({ items, className }: { items: ArtItem[]; className?: string }) {
   const reduced = usePrefersReducedMotion()
   const ref = useRef<HTMLDivElement>(null)
@@ -40,17 +45,62 @@ export default function Reel({ items, className }: { items: ArtItem[]; className
   const [onScreen, setOnScreen] = useState(false)
 
   const turnRef = useRef(0)
-  // Onward unless a bar further back was picked; the reel's own turn from the
-  // last project to the first still goes onward
-  const show = (i: number, onward = i > turnRef.current) => {
-    if (i === turnRef.current) return
+  const turnTo = (i: number, onward: boolean) => {
+    setRewind(null)
     setBack(!onward)
     setPrev(turnRef.current)
     setTurn(i)
     turnRef.current = i
   }
+  // A rewind under way: where it set off from (every slide side by side,
+  // the strip running back along them all at once)
+  const [rewind, setRewind] = useState<number | null>(null)
+  useEffect(() => {
+    if (rewind === null) return
+    const t = window.setTimeout(() => setRewind(null), REWIND_MS)
+    return () => clearTimeout(t)
+  }, [rewind])
+  // As it rewinds, the bars drain with the strip, read from where its first
+  // slide is each frame: all full as it sets off, the first empty as it
+  // arrives, ready to fill again
+  const slidesRef = useRef<HTMLDivElement>(null)
+  const bars = useRef<(HTMLSpanElement | null)[]>([])
+  useLayoutEffect(() => {
+    if (rewind === null) return
+    const first = slidesRef.current?.children[0] as HTMLElement | undefined
+    let raf = 0
+    const frame = () => {
+      if (first) {
+        const at = -new DOMMatrix(getComputedStyle(first).transform).m41 / first.offsetWidth
+        const q = (at * items.length) / rewind
+        bars.current.forEach((b, i) => {
+          if (b) b.style.transform = `scaleX(${Math.min(Math.max(q - i, 0), 1)})`
+        })
+      }
+      raf = requestAnimationFrame(frame)
+    }
+    frame()
+    return () => {
+      cancelAnimationFrame(raf)
+      bars.current.forEach((b) => b && (b.style.transform = ""))
+    }
+  }, [rewind, items.length])
+  // A project picked: onward unless it's further back along the bars
+  const show = (i: number, onward = i > turnRef.current) => {
+    if (i !== turnRef.current) turnTo(i, onward)
+  }
   // The next, or the one before, round from either end
-  const step = (by: 1 | -1) => show((turnRef.current + by + items.length) % items.length, by > 0)
+  const step = (by: 1 | -1) => turnTo((turnRef.current + by + items.length) % items.length, by > 0)
+  // The reel's own turn: on to the next, or from the last, the rewind
+  const advance = () => {
+    const from = turnRef.current
+    if (from < items.length - 1 || reduced) return step(1)
+    setBack(true)
+    setPrev(null)
+    setTurn(0)
+    turnRef.current = 0
+    setRewind(from)
+  }
 
   useEffect(() => {
     const el = ref.current
@@ -83,7 +133,7 @@ export default function Reel({ items, className }: { items: ArtItem[]; className
   }
 
   const holding = hovered
-  const paused = reduced || !onScreen || holding
+  const paused = reduced || !onScreen || holding || rewind !== null
   const current = items[turn]
   if (!current) return null
   const out = /^https?:/.test(workHref(current))
@@ -112,17 +162,23 @@ export default function Reel({ items, className }: { items: ArtItem[]; className
         draggable={false}
         className="block touch-pan-y rounded-[10px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
       >
-        <div className="relative aspect-video select-none overflow-hidden rounded-[10px] cover-ground shadow-[0_1px_2px_rgb(0_0_0/0.03),0_8px_20px_-12px_rgb(0_0_0/0.14)] [isolation:isolate] dark:shadow-none">
+        <div
+          ref={slidesRef}
+          className="relative aspect-video select-none overflow-hidden rounded-[10px] cover-ground shadow-[0_1px_2px_rgb(0_0_0/0.03),0_8px_20px_-12px_rgb(0_0_0/0.14)] [isolation:isolate] dark:shadow-none"
+        >
           {items.map((it, i) => (
             <Slide
               key={it.slug}
               item={it}
-              state={i === turn ? "in" : i === prev ? "out" : "off"}
+              state={i === turn ? "in" : i === prev || i === rewind ? "out" : "off"}
               // A turn's slide comes in from the side; the first, and any with
               // reduced motion, just appears
               animate={!reduced && prev !== null}
               back={back}
-              playing={i === turn && onScreen && !reduced}
+              // Rewinding, where it is along the strip as the run sets off
+              // and as it ends
+              strip={rewind === null ? null : [i - rewind, i]}
+              playing={i === turn && onScreen && !reduced && rewind === null}
               still={reduced}
             />
           ))}
@@ -148,8 +204,9 @@ export default function Reel({ items, className }: { items: ArtItem[]; className
         </div>
       </Link>
 
-      {/* Back and on, either side, when the reel's pointed at (not on touch
-          screens, where it's swiped) */}
+      {/* Back and on, either side, on the same liquid glass as the name,
+          coming in with it when the reel's pointed at (not on touch screens,
+          where it's swiped) */}
       {(
         [
           [-1, "Previous project", ChevronLeft, "left-3"],
@@ -162,11 +219,13 @@ export default function Reel({ items, className }: { items: ArtItem[]; className
           onClick={() => step(by)}
           aria-label={label}
           className={cn(
-            "reel-arrow absolute top-1/2 z-20 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-neutral-700 shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_2px_6px_-1px_rgb(0_0_0/0.12)] backdrop-blur-sm hover:bg-white hover:text-neutral-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-neutral-800/90 dark:text-neutral-300 dark:shadow-[0_0_0_1px_rgb(255_255_255/0.08)] dark:hover:bg-neutral-800 dark:hover:text-white [@media(hover:none)]:hidden",
+            "absolute top-1/2 z-20 flex -translate-y-1/2 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [@media(hover:none)]:hidden",
             side,
           )}
         >
-          <Icon className="h-4 w-4" strokeWidth={2} />
+          <GlassPill className="glass-on-hover h-10 w-10 justify-center text-white">
+            <Icon className="h-4 w-4" strokeWidth={2.25} />
+          </GlassPill>
         </button>
       ))}
 
@@ -187,13 +246,16 @@ export default function Reel({ items, className }: { items: ArtItem[]; className
               <span
                 // Remounted each turn so the fill starts over
                 key={i === turn ? `on-${turn}-${prev}` : "off"}
-                onAnimationEnd={() => show((turn + 1) % items.length, true)}
+                ref={(el) => {
+                  bars.current[i] = el
+                }}
+                onAnimationEnd={advance}
                 className={cn(
                   "absolute inset-y-0 left-0 w-full origin-left rounded-full bg-black/70 dark:bg-white/80",
                   // Ones already shown stay full, in the same colour as the
                   // one filling, as a story's do
                   i > turn && "scale-x-0",
-                  i === turn && !reduced && "reel-fill",
+                  i === turn && !reduced && rewind === null && "reel-fill",
                 )}
                 style={
                   i === turn && !reduced
@@ -222,6 +284,7 @@ function Slide({
   state,
   animate,
   back,
+  strip,
   playing,
   still: resting,
 }: {
@@ -229,6 +292,8 @@ function Slide({
   state: "in" | "out" | "off"
   animate: boolean
   back: boolean
+  // Rewinding: how many widths along it sets off and ends up
+  strip: [number, number] | null
   playing: boolean
   // With reduced motion: never played, it rests on its loop's last frame
   still: boolean
@@ -281,6 +346,9 @@ function Slide({
   return (
     <div
       aria-hidden="true"
+      style={
+        strip ? ({ "--from": `${strip[0] * 100}%`, "--to": `${strip[1] * 100}%` } as React.CSSProperties) : undefined
+      }
       className={cn(
         "absolute inset-0",
         state === "in" && "z-[2]",
@@ -289,9 +357,13 @@ function Slide({
         // only see-through rather than hidden, so a turn starts with every
         // picture already drawn and only moves layers about
         "[will-change:transform,opacity]",
-        state === "off" && "opacity-0",
-        animate && state === "in" && (back ? "reel-in-back" : "reel-in"),
-        animate && state === "out" && (back ? "reel-out-back" : "reel-out"),
+        state === "off" && !strip && "opacity-0",
+        strip
+          ? "reel-strip"
+          : [
+              animate && state === "in" && (back ? "reel-in-back" : "reel-in"),
+              animate && state === "out" && (back ? "reel-out-back" : "reel-out"),
+            ],
       )}
     >
       {still && (
