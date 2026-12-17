@@ -42,6 +42,17 @@
   .tip h5 { font-size: 14px; font-weight: 600; }
   .tip p { font-size: 12px; line-height: 1.5; color: #34515a; margin-top: 6px; }
   .tip span { display: inline-block; margin-top: 12px; border: 1px solid #173f4a; border-radius: 4px; padding: 6px 14px; font-size: 12px; font-weight: 500; background: #fff; }
+
+  /* With #play (the reel's video, scripts/capture.cjs): every sparkline starts
+     out empty and draws in from the left, one a moment after another, then
+     holds */
+  @keyframes draw {
+    from { clip-path: inset(0 100% 0 0); }
+    to { clip-path: inset(0 0 0 0); }
+  }
+  .play .sp { animation: draw 1.1s calc(.15s + var(--d, 0s)) cubic-bezier(.45, 0, .2, 1) both; }
+  .play .prop:nth-child(2) .sp { --d: .12s; }
+  .play .prop:nth-child(3) .sp { --d: .24s; }
 </style>
 </head>
 <body>
@@ -91,6 +102,7 @@
     </div>
   </main>
 <script>
+  if (location.hash === "#play") document.documentElement.classList.add("play");
   document.querySelectorAll(".sp").forEach((el, j) => {
     const pts = [[0, 30], [22, 18], [40, 22], [60, 12], [90, 6 + j * 2]];
     const d = pts.map((p, i) => (i ? "L" : "M") + p.join(" ")).join(" ");

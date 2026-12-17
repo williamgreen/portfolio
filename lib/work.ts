@@ -47,9 +47,11 @@ export interface WorkItem {
   // The homepage reel's slide: 16:9, the bare page or a row of bare screens
   // on nothing (by scripts/make-reel.py: the reel lays the grey under them,
   // so only the mock-up moves between projects), and its video if it moves,
-  // played while the reel is held on it
+  // played as it shows
   reel?: string
   reelVideo?: string[]
+  // The same on the dark grey, for dark mode
+  reelVideoDark?: string[]
   coverBleed?: boolean
   // The portrait card used by the lab's decks (see scripts/make-work-art.py)
   card?: WorkCardArt
@@ -202,6 +204,9 @@ function parseWorkFile(filename: string): WorkItem {
     reel: publicFile(`/images/work/${slug}-reel.webp`),
     reelVideo: publicFile(`/images/work/${slug}-reel.mp4`)
       ? [`/images/work/${slug}-reel.mp4`, `/images/work/${slug}-reel.webm`]
+      : undefined,
+    reelVideoDark: publicFile(`/images/work/${slug}-reel-dark.mp4`)
+      ? [`/images/work/${slug}-reel-dark.mp4`, `/images/work/${slug}-reel-dark.webm`]
       : undefined,
     coverBleed: Boolean(frontmatter.coverBleed),
     card: frontmatter.card

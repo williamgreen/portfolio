@@ -1,4 +1,4 @@
-import { Name } from "@/components/site/site-header"
+import { Name, NAME_ROOM } from "@/components/site/site-header"
 import Toolbar from "@/components/site/toolbar"
 import Place from "@/components/site/place"
 import SiteFooter from "@/components/site/site-footer"
@@ -20,7 +20,7 @@ export default async function MainLayout({ children }: { children: React.ReactNo
   return (
     <div className="min-h-screen bg-background text-foreground">
       <div className="mx-auto max-w-[784px] px-6 pb-10 pt-12 sm:px-10 lg:grid lg:grid-cols-[320px_320px] lg:items-start lg:justify-between lg:gap-x-16">
-        <header className="reveal flex items-center justify-between gap-6">
+        <header className={`reveal flex items-center justify-between gap-6 ${NAME_ROOM}`}>
           <Name />
           <Toolbar className="lg:hidden" />
         </header>

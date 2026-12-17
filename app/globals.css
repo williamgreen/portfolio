@@ -192,6 +192,15 @@
     animation: dot-flash 560ms steps(1, end) infinite;
   }
 }
+/* The name in the footer: pointed at, each letter flashes through the same
+   colours as the mark, each starting at its own place in the run (three
+   steps on from the letter before) so they're all different at once */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .name-flash:hover span {
+    animation: dot-flash 480ms steps(1, end) infinite;
+    animation-delay: calc(var(--i) * -180ms);
+  }
+}
 @keyframes dot-flash {
   0% { color: #00d5ff; }
   12.5% { color: #ff2bd6; }
@@ -261,99 +270,73 @@
 }
 
 /* What the work's mockups sit on: a light grey with a fine dotted grid */
-/* The homepage reel: over its grey, each mock-up rises in from below as the
-   last rises on out of the top (the -back ones, going back along the bars,
-   the other way down), fading as they go, and
-   the bar over it fills while it shows. Transform and opacity only, with
-   fixed values, so all of it runs on the compositor */
+/* The homepage reel: over its grey, each mock-up slides in from the right
+   as the last slides off to the left, the two side by side like a strip of
+   slides being pulled along (the -back ones, going back, the other way),
+   and the bar over it fills while it shows. Quick to start and long to
+   settle, as a swipe lets go. Transform only, so all of it runs on the
+   compositor */
+.reel-in,
+.reel-out,
+.reel-in-back,
+.reel-out-back {
+  animation: 600ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
 .reel-in {
-  animation: reel-in 650ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-name: reel-in;
 }
 .reel-out {
-  animation: reel-out 650ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-name: reel-out;
 }
 .reel-in-back {
-  animation: reel-in-back 650ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-name: reel-in-back;
 }
 .reel-out-back {
-  animation: reel-out-back 650ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-name: reel-out-back;
 }
 .reel-fill {
   animation: reel-fill linear both;
 }
-/* Over the reel's slides, fixed while they move: clear for the top 9px,
-   where the bars sit (6–8px down), and solid a pixel above where the
-   mock-ups start (a twelfth of the way down, plus the 6px they're nudged
-   down by: 21px at the reel's 180px height), so it touches nothing at
-   rest, only what rises off the top or comes down from above */
-.reel-mask {
-  -webkit-mask-image: linear-gradient(to bottom, transparent 9px, #000 calc(8.333% + 5px));
-  mask-image: linear-gradient(to bottom, transparent 9px, #000 calc(8.333% + 5px));
-}
 @keyframes reel-in {
   from {
-    transform: translateY(10%);
-    opacity: 0;
+    transform: translateX(100%);
   }
 }
 @keyframes reel-out {
   to {
-    transform: translateY(-10%);
-    opacity: 0;
+    transform: translateX(-100%);
   }
 }
 @keyframes reel-in-back {
   from {
-    transform: translateY(-10%);
-    opacity: 0;
+    transform: translateX(-100%);
   }
 }
 @keyframes reel-out-back {
   to {
-    transform: translateY(10%);
-    opacity: 0;
+    transform: translateX(100%);
   }
 }
-/* On touch screens, where the reel is swiped, turns go sideways with the
-   finger: onward, the next comes in from the right as the last goes off to
-   the left; back, the other way */
-@media (hover: none) {
-  .reel-in {
-    animation-name: reel-in-x;
-  }
-  .reel-out {
-    animation-name: reel-out-x;
-  }
-  .reel-in-back {
-    animation-name: reel-in-back-x;
-  }
-  .reel-out-back {
-    animation-name: reel-out-back-x;
-  }
+/* The reel's arrows: there when it's pointed at or something in it has the
+   keyboard's focus, easing in from a little way in toward the middle */
+.reel-arrow {
+  opacity: 0;
+  transition:
+    opacity 150ms ease,
+    translate 200ms cubic-bezier(0.2, 0, 0, 1),
+    background-color 150ms,
+    color 150ms;
 }
-@keyframes reel-in-x {
-  from {
-    transform: translateX(16%);
-    opacity: 0;
-  }
+.reel-arrow.left-3 {
+  translate: 4px 0;
 }
-@keyframes reel-out-x {
-  to {
-    transform: translateX(-16%);
-    opacity: 0;
-  }
+.reel-arrow.right-3 {
+  translate: -4px 0;
 }
-@keyframes reel-in-back-x {
-  from {
-    transform: translateX(-16%);
-    opacity: 0;
-  }
-}
-@keyframes reel-out-back-x {
-  to {
-    transform: translateX(16%);
-    opacity: 0;
-  }
+.group:hover .reel-arrow,
+.group:has(:focus-visible) .reel-arrow {
+  opacity: 1;
+  translate: 0 0;
 }
 @keyframes reel-fill {
   from {
@@ -550,11 +533,11 @@
     transform 280ms var(--glass-spring);
 }
 .group:hover .glass-on-hover,
-.group:focus-visible .glass-on-hover {
+.group:has(:focus-visible) .glass-on-hover {
   transition-duration: 150ms, 150ms, 150ms, 280ms;
 }
 @media (hover: hover) {
-  .group:not(:hover):not(:focus-visible) .glass-on-hover {
+  .group:not(:hover):not(:has(:focus-visible)) .glass-on-hover {
     opacity: 0;
     filter: blur(5px);
     visibility: hidden;

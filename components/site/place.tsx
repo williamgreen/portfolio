@@ -56,7 +56,7 @@ export default async function Place({ className }: { className?: string }) {
       )}
       <span className="group/tip relative cursor-default">
         Bristol, UK
-        <Tip label="Bedminster innit" />
+        <Tip label="Bemmy innit" />
       </span>
     </div>
   )
