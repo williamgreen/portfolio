@@ -2,7 +2,7 @@
 // Marks that are plain black (Next.js, Vercel, Cosmos, Superwhisper) take the text
 // colour instead, so they hold up in dark mode. Paths: Simple Icons (Claude,
 // Next.js, Vercel, Illustrator, Linear), Figma's own five-part mark, and the
-// marks on Cosmos's, Craft's and Superwhisper's sites. Concepts
+// marks on Cosmos's, Craft's, Agentation's and Superwhisper's sites. Concepts
 // and Things are gradients and shading, so they're their app icons as images.
 
 type LogoProps = { className?: string }
@@ -89,6 +89,16 @@ export function IllustratorLogo({ className }: LogoProps) {
 export function ConceptsLogo({ className }: LogoProps) {
   // eslint-disable-next-line @next/next/no-img-element
   return <img src="/images/logos/concepts.png" alt="" width={18} height={18} className={className} />
+}
+
+// Its speech bubble with a plus, as on its site
+export function AgentationLogo({ className }: LogoProps) {
+  return (
+    <Svg viewBox="0 0 24 24" className={className}>
+      <path fill="#0088FF" d="M12 1a11 11 0 1 1 0 22H1V12A11 11 0 0 1 12 1z" />
+      <path fill="#fff" d="M10.75 7h2.5v3.75H17v2.5h-3.75V17h-2.5v-3.75H7v-2.5h3.75z" />
+    </Svg>
+  )
 }
 
 // Its four-part mark: quarter circles turning around the middle

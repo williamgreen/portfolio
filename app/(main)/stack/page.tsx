@@ -2,6 +2,7 @@ import { Metadata } from "next"
 import Section from "@/components/site/section"
 import { Row, Tile } from "@/components/site/row"
 import {
+  AgentationLogo,
   ClaudeLogo,
   ConceptsLogo,
   CosmosLogo,
@@ -44,6 +45,7 @@ const STACK: {
       { name: "Vercel", detail: "Hosting", href: "https://vercel.com/", Logo: VercelLogo },
       { name: "Supabase", detail: "Database and auth", href: "https://supabase.com/", Logo: SupabaseLogo },
       { name: "Superwhisper", detail: "Dictation", href: "https://superwhisper.com/", Logo: SuperwhisperLogo },
+      { name: "Agentation", detail: "Feedback on UI for AI agents", href: "https://www.agentation.com/", Logo: AgentationLogo },
     ],
   },
   {
