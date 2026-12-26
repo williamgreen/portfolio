@@ -18,10 +18,10 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: {
     template: "Will Green · %s",
-    default: "Will Green · Designer",
+    default: "Will Green · Design Engineer",
   },
   description:
-    "Designer",
+    "Design Engineer",
   generator: "Next.js",
   icons: {
     icon: [

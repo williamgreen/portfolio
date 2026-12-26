@@ -28,7 +28,7 @@ export function Name() {
         <Dot className="absolute bottom-[calc(100%+8px)] left-1 h-[0.727em] w-[0.727em] sm:bottom-auto sm:left-auto sm:right-[calc(100%+4px)] sm:top-[8.8px]" />
         {NAME}
       </Link>
-      <p className="leading-5 text-muted-foreground">Designer</p>
+      <p className="leading-5 text-muted-foreground">Design Engineer</p>
     </div>
   )
 }
